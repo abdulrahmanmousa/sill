@@ -564,7 +564,7 @@ check(TouchMode.Arrival.allCases.filter { TouchMode.taker($0) == .trackpad } == 
 
 // The Settings panel's words under Touch Mode (the review's, 2026-11-18), for an iPad and an iPhone.
 let touchWords = "Direct Touch: tap what you want to click. Trackpad: the whole picture works as Mac mini’s trackpad. Drag to move the pointer, tap to click, tap with two fingers to right-click, touch and hold then drag to drag, and drag two fingers to scroll."
-let noPinch = " In Trackpad mode, a pinch doesn’t zoom the picture."
+let noPinch = " In Trackpad mode, a zoomed picture always follows the pointer."
 let pencilAndTrackpad = " The Apple Pencil and a connected trackpad still click where they point."
 check(TouchMode.footnote(mac: "Mac mini", device: "iPad") == touchWords + noPinch + pencilAndTrackpad, "the footnote on an iPad: \(TouchMode.footnote(mac: "Mac mini", device: "iPad"))")
 check(TouchMode.footnote(mac: "Mac mini", device: "iPhone") == touchWords + noPinch, "the footnote on an iPhone: no Pencil, no connected trackpad")
@@ -581,9 +581,8 @@ check(TouchMode.taker(.pointerClick) == .picture && TouchMode.taker(.scroll) == 
 
 // Where Touch Mode meets Hold, Then Drag (TouchHold, #292) and Follow the Pointer (#327), settled 2026-11-30: both
 // are Direct Touch's. In Trackpad mode a finger is the pad's (above), with a trackpad's own touch and hold, then
-// drag, so the picture's hold never runs; and no pinch reaches the picture (a pinch is a finger's: the pad's), so
-// the picture stays whole and the pointer has nothing to follow or slow down for. Settings dims both switches
-// then, each keeping its value, its footnote saying why.
+// drag, so the picture's hold never runs; and a picture its pinch zoomed always follows the pointer. Settings dims
+// both switches then, each keeping its value, its footnote saying why.
 check(TouchMode.directTouchRowsAct(.direct) && !TouchMode.directTouchRowsAct(.trackpad),
       "Hold, Then Drag and Follow the Pointer act in Direct Touch alone")
 check(!TouchMode.directTouchRowsAct(.native), "nor in Native Touch, where the Mac decides what a touch does and a pinch is its")
@@ -619,11 +618,11 @@ check(TouchMode.directTouchRowsAct(TouchMode.stored(nil)) && TouchMode.directTou
       "a device that never chose, or holds a stray value, has them acting: Direct Touch")
 check(TouchMode.holdThenDragInTrackpadMode == "In Trackpad mode, touch and hold, then drag, always drags, as on a trackpad.",
       "Hold, Then Drag's line in Trackpad mode: \(TouchMode.holdThenDragInTrackpadMode)")
-check(TouchMode.followPointerInTrackpadMode == "In Trackpad mode, a pinch doesn’t zoom the picture, so it has nothing to follow.",
+check(TouchMode.followPointerInTrackpadMode == "In Trackpad mode, a zoomed picture always follows the pointer.",
       "Follow the Pointer's line in Trackpad mode: \(TouchMode.followPointerInTrackpadMode)")
 // The pinch's word is the same as in Touch Mode's own footnote, so the two never tell it two ways.
-check(TouchMode.footnote(mac: "Mac mini", device: "iPhone").contains("In Trackpad mode, a pinch doesn’t zoom the picture")
-      && TouchMode.followPointerInTrackpadMode.hasPrefix("In Trackpad mode, a pinch doesn’t zoom the picture"),
+check(TouchMode.footnote(mac: "Mac mini", device: "iPhone").contains("In Trackpad mode, a zoomed picture always follows the pointer")
+      && TouchMode.followPointerInTrackpadMode.hasPrefix("In Trackpad mode, a zoomed picture always follows the pointer"),
       "Follow the Pointer's line says the pinch as Touch Mode's footnote does")
 
 // MARK: Trackpad Speed (issues #86 and #428; PR #172): how far the pointer moves for a stroke on the pad

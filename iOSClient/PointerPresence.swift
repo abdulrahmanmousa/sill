@@ -481,15 +481,15 @@ enum TouchMode: String, CaseIterable, Equatable, Sendable {
     }
 
     /// Under the Settings panel's Touch Mode, for ‹Mac› (its name, or "the Mac") and this ‹device› ("iPad" or
-    /// "iPhone"): what each mode does (the review's words, 2026-11-18); that a pinch zooms nothing in Trackpad mode,
-    /// while the trackpad lies over the picture; and on an iPad, that the Pencil and a connected trackpad keep
+    /// "iPhone"): what each mode does (the review's words, 2026-11-18); that a pinch zooms the picture in Trackpad mode
+    /// too, and the picture then follows the pointer; and on an iPad, that the Pencil and a connected trackpad keep
     /// clicking where they point (`taker`).
     /// With a Mac that has native touch (`native`), its sentences second, in the order of the choices.
     static func footnote(mac: String, device: String, native: Bool = false) -> String {
         String(localized: "Direct Touch: tap what you want to click.") + sentenceGap
             + (native ? nativeNote(mac: mac) + sentenceGap : "")
             + String(localized: "Trackpad: the whole picture works as \(mac)’s trackpad. Drag to move the pointer, tap to click, tap with two fingers to right-click, touch and hold then drag to drag, and drag two fingers to scroll.")
-            + sentenceGap + String(localized: "In Trackpad mode, a pinch doesn’t zoom the picture.")
+            + sentenceGap + String(localized: "In Trackpad mode, a zoomed picture always follows the pointer.")
             + (device == "iPad" ? sentenceGap + String(localized: "The Apple Pencil and a connected trackpad still click where they point.") : "")
     }
 
@@ -514,14 +514,13 @@ enum TouchMode: String, CaseIterable, Equatable, Sendable {
     /// Whether Hold, Then Drag (TouchHold, #292) and Follow the Pointer (StreamZoom.FollowPointer, #327) act in `mode`,
     /// and so whether Settings shows their switches enabled: in Direct Touch alone. In Trackpad mode the pad over the
     /// picture takes every finger (`taker`), with a trackpad's own touch and hold, then drag, so the picture's hold
-    /// never runs; and no pinch reaches the picture, whose zoom the change of mode gave back whole, so the pointer
-    /// has no zoomed picture to move or to slow down for. Each switch keeps its value, and acts again in Direct Touch.
+    /// never runs; and a zoomed picture always follows the pointer there (StreamZoom.FollowPointer). Each switch keeps its value, and acts again in Direct Touch.
     static func directTouchRowsAct(_ mode: TouchMode) -> Bool { mode == .direct }
 
     /// After Hold, Then Drag's footnote, in Trackpad mode (`directTouchRowsAct`).
     static let holdThenDragInTrackpadMode = String(localized: "In Trackpad mode, touch and hold, then drag, always drags, as on a trackpad.")
     /// After Follow the Pointer's footnote, in Trackpad mode.
-    static let followPointerInTrackpadMode = String(localized: "In Trackpad mode, a pinch doesn’t zoom the picture, so it has nothing to follow.")
+    static let followPointerInTrackpadMode = String(localized: "In Trackpad mode, a zoomed picture always follows the pointer.")
 
     /// After Hold, Then Drag's and Follow the Pointer's footnotes, in the mode they do not act in; nil in Direct Touch.
     static func holdThenDragNote(_ mode: TouchMode, mac: String) -> String? {

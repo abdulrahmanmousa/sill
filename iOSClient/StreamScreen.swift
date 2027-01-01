@@ -2288,11 +2288,7 @@ struct StreamScreen: View {
                     .allowsHitTesting(!overlayShown && tour == nil && !settingsOpen && !setupAgain)
                     .modifier(HiddenUnderSettings(hidden: settingsOpen || setupAgain))
                     // Follow the Pointer, as for the trackpad upright (PortraitStreamScreen).
-                    .environment(\.trackpadFollow, TrackpadFollow(
-                        zoom: { [zoom] in zoom.zoom },
-                        follow: { [zoom, client, screenScale] point in
-                            zoom.followTrackpadPointer(point, videoSize: client.videoSize, screenScale: screenScale)
-                        }))
+                    .environment(\.trackpadFollow, zoom.trackpadFollow(client: client, screenScale: screenScale))
             }
         }
         // The Duo open flat, upright: the trackpad begins under the picture's own shape, and a Virtual Desktop takes
@@ -2939,6 +2935,8 @@ struct StreamScreen: View {
                                  pointerTouch: { [overlay] in overlay.view?.takePointerTouch($0, $1, with: $2) },
                                  // A palm resting here while the Pencil draws on the picture under it (PenStrokes.Palm, #175) says nothing.
                                  fingersSilent: { client.fingersSilent(strokeBeganAt: $0) })
+                        // A pinch on it zooms the picture, which then follows the pointer (TrackpadFollow).
+                        .environment(\.trackpadFollow, zoom.trackpadFollow(client: client, screenScale: screenScale))
                 }
                 // While the touch controller is on (`touchPad`, over the layouts) the picture under it takes no touch
                 // (TouchPadRoom.pictureTakesTouches): this lies over the input view and the trackpad, and only the

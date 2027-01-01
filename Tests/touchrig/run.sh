@@ -23,6 +23,7 @@
 #                                              on whole, in order (where the sources have RevealEdgePan.swift)
 #   RIG_ONLY=pad Tests/touchrig/run.sh NAME    Trackpad mode (TouchMode, #178): the trackpad laid over the overlay as the
 #                                              app lays it over the picture, at the left edge, the swipe in listening and not
+#   RIG_ONLY=padzoom Tests/touchrig/run.sh NAME   the same pad's pinches, scrolls and drags over a zoomed picture (read the log)
 #   Tests/touchrig/compare.py --pad NEW.log    its verdict, within the one log: a swipe in sends nothing; every other stroke
 #                                              held by it sends what the same stroke sends unheld, the pointer's travel
 #                                              too; the pad still answers after a stroke the swipe in held; nothing reaches
@@ -93,6 +94,8 @@ if [ -f RevealEdgePan.swift ]; then flags+=(-D REVEAL); fi
 # Trackpad mode's pad over the picture (TouchMode, #178), where the sources have it: the rig lays it over the overlay
 # with `overPicture`; before, the plain surface, as #222's first version laid it.
 if grep -q "overPicture: Bool" TrackpadView.swift; then flags+=(-D PADOVER); fi
+# That pad's pinch zooming the picture, where the sources have it.
+if grep -q "var setZoom" TrackpadView.swift; then flags+=(-D PADZOOM); fi
 # Keyboard for Text Fields (#310), where the sources have it: its rule whole, its glue a stand-in (Stubs.swift).
 if [ -f TextFieldKeyboard.swift ]; then flags+=(-D FIELDS); fi
 # Autocorrect and Suggestions, likewise.

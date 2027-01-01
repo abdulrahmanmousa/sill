@@ -984,6 +984,65 @@ do {
           && covers(next, next.pane))
 }
 
+// MARK: - Trackpad mode's pad over the picture: a pinch zooms, two fingers together scroll at any zoom
+
+do {
+    let size = CGSize(width: 800, height: 400)
+    /// A stroke of two fingers from `a`,`b` by `steps`, the pan beginning after the first; what it was and the zoom it left.
+    func stroke(_ start: Z, _ a: CGPoint, _ b: CGPoint, to ends: [(CGPoint, CGPoint)], scrollsZoomed: Bool = true) -> (owner: Z.Stroke.Owner, zoom: Z) {
+        var s = Z.Stroke(), z = start
+        s.down(1, at: a, zoom: z, scrollsZoomed: scrollsZoomed)
+        s.down(2, at: b, zoom: z, scrollsZoomed: scrollsZoomed)
+        for (i, e) in ends.enumerated() {
+            s.moved([1: e.0, 2: e.1], zoom: &z, in: size)
+            if i == 0 { s.panBegan() }
+        }
+        let owner = s.owner
+        s.up(1, zoom: &z); s.up(2, zoom: &z)
+        return (owner, z)
+    }
+    let two = zoomed(2, at: CGPoint(x: 400, y: 200), in: size)
+    let a = CGPoint(x: 350, y: 200), b = CGPoint(x: 450, y: 200)
+    let together = [(CGPoint(x: 350, y: 220), CGPoint(x: 450, y: 220)), (CGPoint(x: 350, y: 300), CGPoint(x: 450, y: 300))]
+    let apart = [(CGPoint(x: 340, y: 200), CGPoint(x: 460, y: 200)), (CGPoint(x: 300, y: 200), CGPoint(x: 500, y: 200))]
+    let scrolled = stroke(two, a, b, to: together)
+    check("Trackpad mode at 2×: two fingers together are the Mac's scroll, the picture where it was", scrolled.owner == .mac && scrolled.zoom == two)
+    check("Direct Touch at 2×: the same stroke still moves the picture", stroke(two, a, b, to: together, scrollsZoomed: false).owner == .picture)
+    let spread = stroke(Z(), a, b, to: apart)
+    check("Trackpad mode at 1×: a spread to twice as far zooms to 2×", spread.owner == .picture && near(spread.zoom.scale, 2))
+    let more = stroke(two, a, b, to: apart)
+    check("Trackpad mode at 2×: the same spread zooms on, to 4×", more.owner == .picture && near(more.zoom.scale, 4))
+    check("Trackpad mode: pinched all the way in, the whole picture", stroke(two, CGPoint(x: 200, y: 200), CGPoint(x: 600, y: 200),
+          to: [(CGPoint(x: 300, y: 200), CGPoint(x: 500, y: 200)), (CGPoint(x: 380, y: 200), CGPoint(x: 420, y: 200))]).zoom.scale == 1)
+
+    // The pointer as the pinch ends: left alone while it shows, otherwise just inside the nearest edge.
+    let rect = CGRect(x: 100, y: 0, width: 600, height: 400)
+    check("the pointer at 1× stays", Z().shownPointer(CGPoint(x: 0.9, y: 0.1), videoRect: rect) == CGPoint(x: 0.9, y: 0.1))
+    check("a pointer in view stays exactly", two.shownPointer(CGPoint(x: 0.5, y: 0.5), videoRect: rect) == CGPoint(x: 0.5, y: 0.5))
+    var rng = SystemRandomNumberGenerator()
+    var seen = true, kept = true, inFrame = true, calm = true
+    for _ in 0..<20_000 {
+        let z = zoomed(.random(in: 1.1...5, using: &rng), at: CGPoint(x: .random(in: 100...700, using: &rng), y: .random(in: 0...400, using: &rng)), in: size)
+        let p = CGPoint(x: .random(in: 0...1, using: &rng), y: .random(in: 0...1, using: &rng))
+        func screen(_ p: CGPoint) -> CGPoint { z.zoomedPoint(CGPoint(x: rect.minX + p.x * rect.width, y: rect.minY + p.y * rect.height), in: size) }
+        let q = z.shownPointer(p, videoRect: rect), was = screen(p), now = screen(q)
+        let pane = CGRect(origin: .zero, size: size)
+        if !pane.insetBy(dx: -0.001, dy: -0.001).contains(now) { seen = false }
+        if pane.contains(was), q != p { kept = false }
+        if !(0...1).contains(q.x) || !(0...1).contains(q.y) { inFrame = false }
+        if !pane.contains(was) {
+            var followed = z
+            followed.followTrackpadPointer(q, videoRect: rect)
+            // At most the other axis's own band: never a jump across the pane.
+            if abs(followed.offset.width - z.offset.width) > 44.001 || abs(followed.offset.height - z.offset.height) > 44.001 { calm = false }
+        }
+    }
+    check("20,000 pinches: the pointer shows in the pane after each", seen)
+    check("20,000 pinches: one that showed already is not moved", kept)
+    check("20,000 pinches: it stays on the frame", inFrame)
+    check("20,000 pinches: the next move does not pull the picture away", calm)
+}
+
 // MARK: - Follow the Pointer: the switch (PR #327; the review of 2026-11-18)
 
 typealias F = StreamZoom.FollowPointer
@@ -999,6 +1058,8 @@ do {
     check("a launch argument's string: 0, NO, false, an empty one and a word off",
           ["0", "NO", "false", "", "maybe"].allSatisfy { !F.on(stored: $0) })
     check("anything else stored: the default", F.on(stored: Date()) == F.defaultOn && F.on(stored: Data([1])) == F.defaultOn)
+    check("always on in Trackpad mode, as stored otherwise", F.on(stored: false, trackpadMode: true) && F.on(stored: nil, trackpadMode: true)
+          && !F.on(stored: nil, trackpadMode: false) && F.on(stored: true, trackpadMode: false))
     check("its name and words (the review's)", F.title == "Follow the Pointer"
           && F.footnote == "While the picture is zoomed, it moves to keep the pointer in view as the pointer nears an edge, and the trackpad moves the pointer more slowly the further you zoom in.")
 

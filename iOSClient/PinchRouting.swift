@@ -7,9 +7,10 @@ import Foundation
 /// set them for one run.
 ///
 /// - Zoom Picture, the default, is as before: two fingers on the picture zoom it on this device, up to 5×
-///   (StreamZoom), and nothing goes to the Mac. A pinch on a trackpad (the on-screen one, Trackpad mode's over the
-///   picture, or one connected to an iPad) does what it did: the on-screen trackpad's two fingers scroll, and a
-///   connected trackpad's pinch goes nowhere.
+///   (StreamZoom), and nothing goes to the Mac. In Trackpad mode too, where the pad lies over the picture: two
+///   fingers that pinch zoom it, and two that move together still scroll the Mac. A pinch on any other trackpad (the
+///   on-screen one, or one connected to an iPad) does what it did: the on-screen trackpad's two fingers scroll, and
+///   a connected trackpad's pinch goes nowhere.
 /// - Zoom on ‹Mac›, for a Mac whose window list says `pinch` (`Pinch.generation`), sends every pinch to the
 ///   Mac as its own trackpad's (`InputEvent.magnify`): fingers on the picture at the point between them,
 ///   a trackpad's where the pointer is. With Rotate on ‹Mac› on, two fingers turning go too
@@ -31,8 +32,10 @@ enum PinchRouting {
     enum Source: CaseIterable, Equatable, Sendable {
         /// Fingers on the picture (the stream's input view).
         case fingers
-        /// Fingers on a trackpad of Sill's own: the on-screen trackpad, or Trackpad mode's laid over the picture (#222).
+        /// Fingers on a trackpad of Sill's own beside the picture: the on-screen trackpad.
         case pad
+        /// Fingers on Trackpad mode's pad, laid over the picture (#222): on the picture, so a pinch there is its zoom.
+        case padOverPicture
         /// A trackpad connected to an iPad: its pinch and turn, at iPadOS's pointer.
         case pointer
     }
@@ -61,7 +64,7 @@ enum PinchRouting {
     /// takes the pinch (`macTakesPinch`: its window list says `pinch` 1 or more) or not.
     static func owner(_ source: Source, zoomOnMac: Bool, macTakesPinch: Bool) -> Owner {
         if zoomOnMac && macTakesPinch { return .mac }
-        return source == .fingers ? .picture : .none
+        return source == .fingers || source == .padOverPicture ? .picture : .none
     }
 
     /// Whether two fingers from `source` turning go to the Mac as well: only with its pinch, and Rotate on ‹Mac› on.

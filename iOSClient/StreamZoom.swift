@@ -117,6 +117,26 @@ struct StreamZoom: Equatable, Sendable {
                         height: min(maxY, max(-maxY, offset.height + shift(at.y, span: pane.height))))
     }
 
+    /// Where Trackpad mode's pointer goes as a pinch ends, in frame fractions: where it is while it shows in the
+    /// pane, otherwise the nearest place inside the pane's edges (`followTrackpadPointer`'s 44 pt), so a tap never
+    /// clicks where nothing shows, and the next move does not pull the picture away from what was zoomed into.
+    func shownPointer(_ point: CGPoint, videoRect: CGRect) -> CGPoint {
+        guard isZoomed, pane.width > 0, pane.height > 0, !videoRect.isEmpty,
+              point.x.isFinite, point.y.isFinite else { return point }
+        let at = zoomedPoint(CGPoint(x: videoRect.minX + point.x * videoRect.width,
+                                     y: videoRect.minY + point.y * videoRect.height), in: pane)
+        func inside(_ at: CGFloat, span: CGFloat) -> CGFloat {
+            if at >= 0, at <= span { return at }
+            let edge = min(44, span / 4)
+            return min(span - edge, max(edge, at))
+        }
+        let shown = CGPoint(x: inside(at.x, span: pane.width), y: inside(at.y, span: pane.height))
+        guard shown != at else { return point }
+        let back = unzoomedPoint(shown, in: pane)
+        return CGPoint(x: min(1, max(0, (back.x - videoRect.minX) / videoRect.width)),
+                       y: min(1, max(0, (back.y - videoRect.minY) / videoRect.height)))
+    }
+
     /// A point of the pane on screen, back to where it is in the picture at 1×: what the input view
     /// takes as a fraction of the frame.
     func unzoomedPoint(_ point: CGPoint, in size: CGSize) -> CGPoint {
@@ -167,9 +187,9 @@ extension StreamZoom {
     /// - Off, both as before #327: the pad's step the same in the frame at every zoom (faster on screen
     ///   the further the picture is zoomed), and the picture left where two fingers put it.
     /// The pad's two-finger scroll is neither: it scrolls as far either way.
-    /// In Trackpad mode (TouchMode, #178) it has nothing to act on, and Settings dims its switch
-    /// (`TouchMode.directTouchRowsAct`): no pinch reaches the picture there, so none is zoomed. It keeps
-    /// its value and acts again in Direct Touch.
+    /// In Trackpad mode (TouchMode, #178) it is always on (`on(stored:trackpadMode:)`), and Settings dims its
+    /// switch (`TouchMode.directTouchRowsAct`): one finger there only moves the pointer and two scroll the Mac, so
+    /// nothing else would bring the rest of a zoomed picture into view. It keeps its value for Direct Touch.
     enum FollowPointer {
         /// UserDefaults' key (`-Sill.followPointer 1` turns it on for one run).
         static let key = "Sill.followPointer"
@@ -185,6 +205,9 @@ extension StreamZoom {
             default: return defaultOn
             }
         }
+
+        /// The switch as it acts: always in Trackpad mode, otherwise as stored.
+        static func on(stored: Any?, trackpadMode: Bool) -> Bool { trackpadMode || on(stored: stored) }
 
         /// One move of the trackpad's pointer: `step`, the finger's travel as fractions of the frame (the
         /// pad's own measure, `TrackpadSurface.travel`), as the pointer takes it. On, undone by the zoom
@@ -305,7 +328,10 @@ extension StreamZoom {
         /// A finger lands at `point`. Two fingers down make the pair; on a zoomed picture they are the
         /// picture's at once, and so are two down again after one of a picture's pair lifted.
         /// `target`: what a pinch of the stroke is for, read at its first finger (PinchRouting).
-        mutating func down(_ id: Int, at point: CGPoint, zoom: StreamZoom, target: Target = .picture) {
+        /// `scrollsZoomed`: Trackpad mode's pad over the picture, where one finger is the pointer and so two are the
+        /// only scroll: two fingers on a zoomed picture are then decided as at 1×, a pinch or the Mac's scroll.
+        mutating func down(_ id: Int, at point: CGPoint, zoom: StreamZoom, target: Target = .picture,
+                           scrollsZoomed: Bool = false) {
             macSteps = []
             if owner == .none {
                 owner = .undecided
@@ -315,7 +341,7 @@ extension StreamZoom {
             at[id] = point
             guard owner == .undecided || owner == .picture || owner == .macPinch, pair.count < 2, at.count == 2 else { return }
             formPair()
-            if owner == .undecided, self.target == .picture, zoom.isZoomed { owner = .picture }
+            if owner == .undecided, self.target == .picture, zoom.isZoomed, !scrollsZoomed { owner = .picture }
         }
 
         /// Fingers move, one touch event's together (each id to where it is now): while the picture owns

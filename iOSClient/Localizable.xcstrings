@@ -43912,106 +43912,54 @@
         }
       }
     },
-    "In Trackpad mode, a pinch doesn’t zoom the picture, so it has nothing to follow." : {
+    "In Trackpad mode, a zoomed picture always follows the pointer." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Im Trackpad-Modus zoomt eine Zoomgeste das Bild nicht, es gibt also nichts, dem es folgen könnte."
+            "value" : "Im Trackpad-Modus folgt ein vergrößertes Bild immer dem Zeiger."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "En modo Trackpad, un pellizco no amplía la imagen, así que no tiene nada que seguir."
+            "value" : "En modo Trackpad, una imagen ampliada siempre sigue al puntero."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "En mode Trackpad, un pincement ne zoome pas l’image : elle n’a donc rien à suivre."
+            "value" : "En mode Trackpad, une image agrandie suit toujours le pointeur."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "トラックパッドモードではピンチで映像が拡大しないため、追いかけるものがありません。"
+            "value" : "トラックパッドモードでは、拡大した映像は常にポインタを追いかけます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "트랙패드 모드에서는 핀치로 화면이 확대되지 않으므로 따라갈 것이 없습니다."
+            "value" : "트랙패드 모드에서는 확대된 화면이 항상 포인터를 따라갑니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "No modo Trackpad, um gesto de pinça não amplia a imagem, então ela não tem o que seguir."
+            "value" : "No modo Trackpad, uma imagem ampliada sempre segue o ponteiro."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "在触控板模式下，捏合不会缩放画面，因此没有可跟随的内容。"
+            "value" : "在触控板模式下，放大的画面始终跟随指针。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "在觸控式軌跡板模式下，捏合不會縮放畫面，因此沒有可跟隨的內容。"
-          }
-        }
-      }
-    },
-    "In Trackpad mode, a pinch doesn’t zoom the picture." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Im Trackpad-Modus zoomt eine Zoomgeste das Bild nicht."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "En modo Trackpad, un pellizco no amplía la imagen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "En mode Trackpad, un pincement ne zoome pas l’image."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "トラックパッドモードでは、ピンチで映像は拡大しません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "트랙패드 모드에서는 핀치로 화면이 확대되지 않습니다."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No modo Trackpad, um gesto de pinça não amplia a imagem."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "在触控板模式下，捏合不会缩放画面。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "在觸控式軌跡板模式下，捏合不會縮放畫面。"
+            "value" : "在觸控式軌跡板模式下，放大的畫面一律跟隨指標。"
           }
         }
       }

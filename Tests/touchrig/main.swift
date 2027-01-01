@@ -543,7 +543,7 @@ final class Runner {
         case .wait(let n): waitLeft = n - 1
         case .zoom(let factor, let at):
             #if ZOOM
-            if let overlay = view as? InputOverlayView {
+            if let overlay = root?.overlay {
                 var z = StreamZoom()
                 z.pinch(factor: factor, from: at, to: at, in: overlay.bounds.size)
                 overlay.zoom = z
@@ -552,7 +552,7 @@ final class Runner {
             #endif
         case .logZoom:
             #if ZOOM
-            if let overlay = view as? InputOverlayView { RigLog.log("zoom: " + Runner.zoomText(overlay.zoom)) }
+            if let overlay = root?.overlay { RigLog.log("zoom: " + Runner.zoomText(overlay.zoom)) }
             #endif
         case .edgeLayout(let on):
             root?.edge = on
@@ -634,6 +634,14 @@ final class Root: UIViewController {
         padOver.pointerTouch = { phase, touch, _ in RigLog.log("padover  hands on \(touch.type.rawValue) phase \(phase.rawValue)") }
         #endif
         overlay.videoSize = CGSize(width: 1512, height: 948)
+        #if PADZOOM
+        // The picture's zoom is the overlay's here, as both surfaces share the stream screen's in the app.
+        padOver.picture = TrackpadFollow(
+            zoom: { [overlay] in overlay.zoom },
+            follow: { [overlay] in var z = overlay.zoom; z.followTrackpadPointer($0, videoRect: overlay.bounds); overlay.zoom = z },
+            setZoom: { [overlay] in overlay.zoom = $0 },
+            shown: { [overlay] in overlay.zoom.shownPointer($0, videoRect: overlay.bounds) })
+        #endif
         #if GESTURES
         let on = ProcessInfo.processInfo.environment["RIG_SWITCH"] != "off"
         trackpad.sendGesture = { g, n in RigLog.log("trackpad gesture \(g.rawValue) fingers \(n)" + (on ? "" : " (switch off: not sent)")); return on }
@@ -742,6 +750,23 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             let oy = root.overlay.bounds.midY
             for (title, steps) in padOverScenarios(oy) { runner.add("PADOVER \(title)", root.padOver, [.edgeLayout(true)] + steps) }
         }
+        #if PADZOOM
+        // Trackpad mode's pad: a pinch zooms the picture, two fingers together scroll the Mac at any zoom, and the
+        // picture follows the pointer. RIG_ONLY=padzoom: these alone.
+        if only.isEmpty || only == "padzoom" {
+            for (title, steps) in zoomScenarios(oc) { runner.add("PADZOOM \(title)", root.padOver, [.edgeLayout(false), .padOver(true)] + steps + [.padOver(false)]) }
+            // One finger moving the pointer 30 pt, then a second lands and both go up: a scroll still.
+            let two = Gesture.fingers(2, around: oc)
+            var join: [Step] = [.edgeLayout(false), .padOver(true), .zoom(2, oc), .begin([two[0]])]
+            for k in 1...3 { join.append(.move([CGPoint(x: two[0].x, y: two[0].y - CGFloat(k) * 10)])) }
+            join.append(.begin([CGPoint(x: two[1].x, y: two[1].y - 30)]))
+            for k in 1...10 { join.append(.move(two.map { CGPoint(x: $0.x, y: $0.y - 30 - CGFloat(k) * 8) })) }
+            runner.add("PADZOOM zoomed 2x: a 1-finger move of 30, a 2nd lands, both up 80", root.padOver, join + [.end([0]), .end([0]), .logZoom, .padOver(false)])
+            let corner = CGPoint(x: 60, y: 60)
+            runner.add("PADZOOM at 1x: a spread to 2.5 in the corner, then a tap", root.padOver,
+                       [.edgeLayout(false), .padOver(true), .zoom(1, corner)] + Gesture.pinch(2, at: corner, scale: 2.5) + [.logZoom, .wait(30)] + Gesture.tap(1, at: oc) + [.logZoom, .padOver(false)])
+        }
+        #endif
         if only.isEmpty || only == "edge" {
             // UIKit's pan threshold, measured on the overlay's middle: one point a frame, right, left, down.
             let mid = CGPoint(x: root.overlay.bounds.midX, y: root.overlay.bounds.midY)

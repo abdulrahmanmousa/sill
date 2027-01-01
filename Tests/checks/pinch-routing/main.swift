@@ -33,14 +33,19 @@ let table: [Case] = [
     Case(source: .pad, zoomOnMac: true,  macTakes: true,  owner: .mac,  what: "the pad, Zoom on Mac, a Mac with the pinch: the Mac's pinch, at the pointer"),
     Case(source: .pad, zoomOnMac: false, macTakes: false, owner: .none, what: "the pad, Zoom Picture, a Mac before the pinch: nobody's"),
     Case(source: .pad, zoomOnMac: true,  macTakes: false, owner: .none, what: "the pad, Zoom on Mac kept, a Mac before the pinch: nobody's"),
+    // Trackpad mode's pad, over the picture: its fingers are on the picture.
+    Case(source: .padOverPicture, zoomOnMac: false, macTakes: true,  owner: .picture, what: "Trackpad mode, Zoom Picture: the picture zooms"),
+    Case(source: .padOverPicture, zoomOnMac: true,  macTakes: true,  owner: .mac,     what: "Trackpad mode, Zoom on Mac, a Mac with the pinch: the Mac's pinch, at the pointer"),
+    Case(source: .padOverPicture, zoomOnMac: false, macTakes: false, owner: .picture, what: "Trackpad mode, Zoom Picture, a Mac before the pinch: the picture zooms"),
+    Case(source: .padOverPicture, zoomOnMac: true,  macTakes: false, owner: .picture, what: "Trackpad mode, Zoom on Mac kept, a Mac before the pinch: the picture still zooms"),
     // A trackpad connected to an iPad: its pinch has no touches.
     Case(source: .pointer, zoomOnMac: false, macTakes: true,  owner: .none, what: "a connected trackpad, Zoom Picture: nobody's (as before #261: it went nowhere)"),
     Case(source: .pointer, zoomOnMac: true,  macTakes: true,  owner: .mac,  what: "a connected trackpad, Zoom on Mac, a Mac with the pinch: the Mac's pinch, at the pointer"),
     Case(source: .pointer, zoomOnMac: false, macTakes: false, owner: .none, what: "a connected trackpad, Zoom Picture, a Mac before the pinch: nobody's"),
     Case(source: .pointer, zoomOnMac: true,  macTakes: false, owner: .none, what: "a connected trackpad, Zoom on Mac kept, a Mac before the pinch: nobody's"),
 ]
-check("the table is every combination once", Set(table.map { "\($0.source)\($0.zoomOnMac)\($0.macTakes)" }).count == 12
-      && R.Source.allCases.count == 3)
+check("the table is every combination once", Set(table.map { "\($0.source)\($0.zoomOnMac)\($0.macTakes)" }).count == 16
+      && R.Source.allCases.count == 4)
 for c in table {
     check(c.what, R.owner(c.source, zoomOnMac: c.zoomOnMac, macTakesPinch: c.macTakes) == c.owner)
 }
@@ -48,22 +53,24 @@ for c in table {
 // MARK: - What the callers rely on, over all combinations
 
 let bools = [false, true]
+/// Fingers on the picture itself: Direct Touch's, and Trackpad mode's.
+let onPicture: [R.Source] = [.fingers, .padOverPicture]
 var combos: [(source: R.Source, zoomOnMac: Bool, macTakes: Bool, owner: R.Owner)] = []
 for s in R.Source.allCases { for z in bools { for m in bools {
     combos.append((s, z, m, R.owner(s, zoomOnMac: z, macTakesPinch: m)))
 } } }
 check("the Mac is sent a pinch only by a Mac that takes it", combos.allSatisfy { $0.owner != .mac || $0.macTakes })
 check("the Mac is sent a pinch only under Zoom on Mac (new behaviour off unless turned on)", combos.allSatisfy { $0.owner != .mac || $0.zoomOnMac })
-check("the picture is zoomed only by fingers on it, never by a trackpad", combos.allSatisfy { $0.owner != .picture || $0.source == .fingers })
+check("the picture is zoomed only by fingers on it, never by a trackpad beside it", combos.allSatisfy { $0.owner != .picture || onPicture.contains($0.source) })
 check("fingers on the picture always belong to the picture or the Mac, so a pinch there is never lost",
-      combos.filter { $0.source == .fingers }.allSatisfy { $0.owner == .picture || $0.owner == .mac })
+      combos.filter { onPicture.contains($0.source) }.allSatisfy { $0.owner == .picture || $0.owner == .mac })
 check("Zoom Picture (the default): fingers zoom the picture and nothing else changes owner, whatever the Mac takes",
-      combos.filter { !$0.zoomOnMac }.allSatisfy { $0.owner == ($0.source == .fingers ? .picture : .none) })
+      combos.filter { !$0.zoomOnMac }.allSatisfy { $0.owner == (onPicture.contains($0.source) ? .picture : .none) })
 check("Zoom on Mac: every source goes to the Mac exactly when the Mac takes the pinch",
       combos.filter { $0.zoomOnMac }.allSatisfy { ($0.owner == .mac) == $0.macTakes })
 check("a kept Zoom on Mac never costs the picture its zoom on a Mac that cannot take the pinch",
-      combos.filter { $0.source == .fingers && $0.zoomOnMac && !$0.macTakes }.allSatisfy { $0.owner == .picture })
-check("one choice for every source: on a Mac that takes the pinch, all three go the same way",
+      combos.filter { onPicture.contains($0.source) && $0.zoomOnMac && !$0.macTakes }.allSatisfy { $0.owner == .picture })
+check("one choice for every source: on a Mac that takes the pinch, all four go the same way",
       bools.allSatisfy { z in Set(R.Source.allCases.map { R.owner($0, zoomOnMac: z, macTakesPinch: true) == .mac }).count == 1 })
 
 // MARK: - The turn

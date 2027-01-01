@@ -90,11 +90,14 @@ private struct DotGrid: View {
 /// again), and the picture's follow, handed the pointer (a fraction of the frame) after a move with the switch on
 /// while the picture is zoomed. The portrait stream screen gives it to everything on it (`.environment(\.trackpadFollow,
 /// …)` on its body), so every `TrackpadView` there takes it, the upright pad and one laid over the picture alike
-/// (`moveCursor`); the landscape screen gives none, its only pad being Trackpad mode's over the picture, which no
-/// pinch zooms (TouchMode.directTouchRowsAct). Without one, the whole picture and nothing to follow.
+/// (`moveCursor`); the landscape screen gives it to its own pads. Trackpad mode's pad over the picture also zooms it
+/// with a pinch (`setZoom`), and as the pinch ends brings a pointer left out of view back into it (`shown`). Without
+/// one, the whole picture and nothing to follow.
 struct TrackpadFollow {
     var zoom: () -> StreamZoom = { StreamZoom() }
     var follow: (CGPoint) -> Void = { _ in }
+    var setZoom: (StreamZoom) -> Void = { _ in }
+    var shown: (CGPoint) -> CGPoint = { $0 }
     /// How far the picture's pane is moved up over the keyboard, for the pad laid over it (TextFieldInView gives it to what is in
     /// its pane; `TrackpadSurface.point(inside:with:)`). Nil for every other pad.
     var pane: TextFieldLift.Moved? = nil
@@ -317,11 +320,15 @@ final class TrackpadSurface: UIView, UIGestureRecognizerDelegate {
     var macTakesPinch = false
     /// Two fingers on the pad under Zoom on ‹Mac›: the picture's one rule decides whether they scroll, as ever, or
     /// pinch, and with Rotate on ‹Mac› turn, on the Mac where the pointer is (StreamZoom.Stroke, `Target.mac`;
-    /// `pinchTouch`). Under Zoom Picture its answer is never asked, and two fingers scroll as before.
+    /// `pinchTouch`). Under Zoom Picture two fingers that pinch on the pad over the picture zoom it (`zoomsPicture`);
+    /// on any other pad its answer is never asked, and two fingers scroll as before.
     private var pinchStroke = StreamZoom.Stroke()
+    /// The pan's translation as a second finger joined a first already moving, over the picture, until the two have
+    /// gone a pan's own threshold: then they scroll, unless they pinched first (`handlePan`).
+    private var secondJoined: CGPoint?
     /// What the pad's pinch and turn have open on the Mac, where the pointer was as they began (MacPinchSent).
     private var pinchSent = MacPinchSent()
-    /// The stroke under way sent the Mac a pinch or a turn: its two fingers' lift is no right click
+    /// The stroke under way pinched, the Mac or the picture: its two fingers' lift is no right click
     /// (`handleTwoFingerTap`). Cleared as the next stroke's first finger lands.
     private var pinchedThisStroke = false
 
@@ -567,9 +574,11 @@ final class TrackpadSurface: UIView, UIGestureRecognizerDelegate {
         send(.pointer(.move, x: cursor.x, y: cursor.y))
     }
 
-    /// Follow the Pointer, this device's switch (`StreamZoom.FollowPointer`), as it stands now.
+    /// Follow the Pointer (`StreamZoom.FollowPointer`) as it stands now: this device's switch, and always in Trackpad
+    /// mode, for the pad over the picture and any other beside it.
     private var followsPointer: Bool {
-        StreamZoom.FollowPointer.on(stored: UserDefaults.standard.object(forKey: StreamZoom.FollowPointer.key))
+        StreamZoom.FollowPointer.on(stored: UserDefaults.standard.object(forKey: StreamZoom.FollowPointer.key),
+                                    trackpadMode: overPicture || TouchMode.stored(UserDefaults.standard.string(forKey: TouchMode.defaultsKey)) == .trackpad)
     }
 
     /// A stroke's first finger, or the pad joining a window: the cursor carries on from the anchor,
@@ -642,6 +651,7 @@ final class TrackpadSurface: UIView, UIGestureRecognizerDelegate {
         if palm { strokeSilenced(); return }   // a scroll the palm had begun ends here, with no coast
         switch gesture.state {
         case .began:
+            secondJoined = nil
             panTouches = gesture.numberOfTouches
             if panTouches >= 2 {
                 lastTranslation = .zero
@@ -662,12 +672,27 @@ final class TrackpadSurface: UIView, UIGestureRecognizerDelegate {
                 // A finger joined or left: rebase, or the jump in the translation becomes a jolt.
                 panTouches = gesture.numberOfTouches
                 lastTranslation = translation
+                secondJoined = nil
                 if panTouches >= 2, !scrolling {
-                    twoFingersBegan()
+                    // Over the picture a second finger that joins a moving first says nothing yet: two fingers pinch or
+                    // scroll by how they go on from here (`secondJoined`), as a pair that lands together does.
+                    if zoomsPicture, pinchStroke.owner == .undecided {
+                        secondJoined = translation
+                        trackSuspended = true
+                    } else {
+                        twoFingersBegan()
+                    }
                 } else if panTouches < 2, scrolling {
                     // Fingers rarely lift together, so this is usually the flick's lift-off.
                     endScroll(momentumVelocity: scrollVelocity)
                 }
+                return
+            }
+            if let from = secondJoined {
+                lastTranslation = translation
+                guard hypot(translation.x - from.x, translation.y - from.y) >= EdgeRecognizers.panHysteresis else { return }
+                secondJoined = nil
+                twoFingersBegan()
                 return
             }
             let dx = translation.x - lastTranslation.x
@@ -863,9 +888,9 @@ final class TrackpadSurface: UIView, UIGestureRecognizerDelegate {
     /// `chordTravel`); nothing else of the stroke goes out but its gesture.
     private func strokeSilenced() {
         if scrolling { endScroll(momentumVelocity: nil) }
-        // A pinch or turn the stroke had open on the Mac ends where it is.
-        var none = StreamZoom()
-        pinchStroke.silenced(zoom: &none)
+        // A pinch or turn the stroke had open on the Mac ends where it is; a zoom it made of the picture is undone.
+        var zoom = zoomsPicture ? picture.zoom() : StreamZoom()
+        if pinchStroke.silenced(zoom: &zoom), zoomsPicture { picture.setZoom(zoom) }
         sendPadPinch()
     }
 
@@ -877,36 +902,62 @@ final class TrackpadSurface: UIView, UIGestureRecognizerDelegate {
         if sendGesture(gesture, fingers) { clickHaptic.impactOccurred(intensity: 0.7) }
     }
 
-    // MARK: - A pinch for the Mac
+    // MARK: - A pinch, for the picture or the Mac
+
+    /// A pinch on this pad is the picture's zoom: Trackpad mode's pad over the picture, unless the stroke's pinch is the
+    /// Mac's (Zoom on ‹Mac›). The pad has the picture's pane exactly, so its points are the zoom's.
+    private var zoomsPicture: Bool { overPicture && pinchStroke.target == .picture }
 
     /// Every finger of a stroke, from the stroke observer, to the picture's one rule (`pinchStroke`), with the pad's
-    /// own points: the pad zooms no picture, so the rule only says whether two fingers scroll or pinch for the Mac.
-    /// What a pinch is for is taken as the stroke's first finger lands (`padTarget`).
+    /// own points. Over the picture a pinch zooms it, as fingers on the picture do in Direct Touch, but two fingers
+    /// that move together scroll the Mac at any zoom. On any other pad nothing zooms, and the rule only says whether
+    /// two fingers scroll or pinch for the Mac. What a pinch is for is taken as the stroke's first finger lands
+    /// (`padTarget`).
     private func pinchTouch(_ touch: StrokeObserver.Touch) {
-        var none = StreamZoom()
+        var zoom = overPicture ? picture.zoom() : StreamZoom()
+        let before = zoom
         switch touch {
         case .down(let id, let point):
             if pinchStroke.fingers == 0 { pinchedThisStroke = false }
-            pinchStroke.down(id, at: point, zoom: none, target: padTarget())
-        case .moved(let moves): pinchStroke.moved(moves, zoom: &none, in: bounds.size)
-        case .up(let id), .cancelled(let id): pinchStroke.up(id, zoom: &none)
+            pinchStroke.down(id, at: point, zoom: zoom, target: padTarget(), scrollsZoomed: true)
+        case .moved(let moves): pinchStroke.moved(moves, zoom: &zoom, in: bounds.size)
+        case .up(let id), .cancelled(let id): pinchStroke.up(id, zoom: &zoom)
+        }
+        if overPicture {
+            if pinchStroke.owner == .picture { pinchedThisStroke = true }
+            if zoom != before { picture.setZoom(zoom) }
+            // The pair broke, or the stroke is over: the pointer is somewhere that shows before one finger acts there.
+            if case .moved = touch {} else if case .down = touch {} else if pinchedThisStroke, pinchStroke.fingers < 2 { showPointer() }
         }
         sendPadPinch()
     }
 
-    /// The Mac's own pinch, and its turn with Rotate on ‹Mac›, under Zoom on ‹Mac› for a Mac that takes it
-    /// (PinchRouting, `.pad`); otherwise `.picture`, which the pad never asks about: its two fingers scroll.
-    private func padTarget() -> StreamZoom.Stroke.Target {
-        let zoomOnMac = PinchRouting.zoomOnMacStored
-        guard PinchRouting.owner(.pad, zoomOnMac: zoomOnMac, macTakesPinch: macTakesPinch) == .mac else { return .picture }
-        return .mac(turns: PinchRouting.turns(.pad, zoomOnMac: zoomOnMac, rotate: PinchRouting.rotateStored, macTakesPinch: macTakesPinch))
+    /// After a pinch of the picture: a pointer the zoom left out of view comes to the nearest place in it, here and on
+    /// the Mac, so the next tap clicks where the pointer is seen. Never while a drag holds the button.
+    private func showPointer() {
+        guard !dragging, picture.zoom().isZoomed else { return }
+        catchUp()
+        let to = picture.shown(cursor)
+        guard to != cursor else { return }
+        pad.move(dx: Double(to.x - cursor.x), dy: Double(to.y - cursor.y))
+        setPointer(cursor)
+        send(.pointer(.move, x: cursor.x, y: cursor.y))
     }
 
-    /// The pan saw two fingers: the Mac's scroll, as ever, unless the stroke is the Mac's pinch, which the rule
+    /// The Mac's own pinch, and its turn with Rotate on ‹Mac›, under Zoom on ‹Mac› for a Mac that takes it
+    /// (PinchRouting); otherwise `.picture`: its zoom on the pad over it, and on any other pad never asked about.
+    private func padTarget() -> StreamZoom.Stroke.Target {
+        let zoomOnMac = PinchRouting.zoomOnMacStored
+        let source: PinchRouting.Source = overPicture ? .padOverPicture : .pad
+        guard PinchRouting.owner(source, zoomOnMac: zoomOnMac, macTakesPinch: macTakesPinch) == .mac else { return .picture }
+        return .mac(turns: PinchRouting.turns(source, zoomOnMac: zoomOnMac, rotate: PinchRouting.rotateStored, macTakesPinch: macTakesPinch))
+    }
+
+    /// The pan saw two fingers: the Mac's scroll, as ever, unless the stroke is a pinch, the Mac's or the picture's, which the rule
     /// decides as the pan begins if it has not already (a pinch's spacing, or turn, more than its midpoint moved);
     /// a pinch scrolls nothing, and the pointer stays where it is.
     private func twoFingersBegan() {
-        if pinchStroke.target != .picture {
+        if pinchStroke.target != .picture || overPicture {
             pinchStroke.panBegan()
             sendPadPinch()
             guard pinchStroke.scrollsMac else { trackSuspended = true; return }

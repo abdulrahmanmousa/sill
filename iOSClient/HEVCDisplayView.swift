@@ -883,6 +883,23 @@ final class StreamZoomModel: ObservableObject {
         z.followTrackpadPointer(point, videoRect: videoRect)
         set(z)
     }
+
+    /// Where Trackpad mode's pointer goes as a pinch ends (StreamZoom.shownPointer).
+    func shownPointer(_ point: CGPoint, videoSize: CGSize, screenScale: CGFloat?) -> CGPoint {
+        let z = zoom
+        return z.shownPointer(point, videoRect: HEVCDisplayView.videoRect(in: CGRect(origin: .zero, size: z.pane),
+                                                                         videoSize: videoSize, screenScale: screenScale))
+    }
+
+    /// Everything a trackpad on a stream screen needs of this picture (TrackpadFollow). Before there is a picture
+    /// nothing zooms, as on the input view.
+    func trackpadFollow(client: StreamClient, screenScale: CGFloat?) -> TrackpadFollow {
+        TrackpadFollow(
+            zoom: { [self] in zoom },
+            follow: { [self, client] in followTrackpadPointer($0, videoSize: client.videoSize, screenScale: screenScale) },
+            setZoom: { [self, client] in if client.videoSize.width > 0, client.videoSize.height > 0 { set($0) } },
+            shown: { [self, client] in shownPointer($0, videoSize: client.videoSize, screenScale: screenScale) })
+    }
 }
 
 /// The stream's view as the picture's zoom shows it: scaled about the pane's middle and moved

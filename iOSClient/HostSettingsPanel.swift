@@ -4024,7 +4024,7 @@ struct HostSettingsPanel: View {
         // Follow the Pointer (PR #327, issue #311; StreamZoom.FollowPointer): off unless turned on, on every
         // device (the on-screen trackpad shows wherever a portrait layout does: a phone or the iPhone Duo
         // upright, an iPad's narrow window). Beside Reverse Scrolling, the other row about the trackpad and
-        // the picture. Dimmed in Trackpad mode, which zooms nothing (TouchMode.directTouchRowsAct).
+        // the picture. Dimmed in Trackpad mode, where it is always on (TouchMode.directTouchRowsAct).
         Rows {
             one(.followPointer)
         }
