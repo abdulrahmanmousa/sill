@@ -10,6 +10,7 @@ os.makedirs(OUT, exist_ok=True)
 SRC = os.path.join(ROOT, "iOSClient/StreamZoom.swift")
 orig = open(SRC).read()
 MUTANTS = [
+    ("T5 the frame's edge itself out of view (a corner's pointer jumps in)", "if at >= -0.001, at <= span + 0.001 { return at }", "if at >= 0, at <= span { return at }"),
     # The zoom.
     ("Z1 at most 4× instead of 5×", "static let maxScale: CGFloat = 5", "static let maxScale: CGFloat = 4"),
     ("Z2 a slight pinch out snaps back to the whole picture (under 1.6×)", "if nextScale <= Self.minScale + 0.001 {", "if nextScale <= 1.6 {"),
@@ -33,10 +34,10 @@ MUTANTS = [
     # The trackpad's edge follow.
     ("F1 no horizontal follow", "offset.width + shift(at.x, span: pane.width)", "offset.width"),
     ("F2 no vertical follow", "offset.height + shift(at.y, span: pane.height)", "offset.height"),
-    ("F3 small panes lose their middle", "let edge = min(44, span / 4)", "let edge: CGFloat = 44"),
-    ("F4 follow ignores the letterbox origin", "videoRect.minY + point.y * videoRect.height", "point.y * videoRect.height"),
-    ("F5 follow ignores the frame's fitted width", "videoRect.minX + point.x * videoRect.width", "videoRect.minX + point.x * pane.width"),
-    ("F6 the band a fixed 22 pt (the pointer kept closer to the edge)", "let edge = min(44, span / 4)", "let edge = min(22, span / 4)"),
+    ("F3 small panes lose their middle", "            let edge = min(44, span / 4)\n            return min(span - edge, max(edge, at)) - at", "            let edge = CGFloat(44)\n            return min(span - edge, max(edge, at)) - at"),
+    ("F4 follow ignores the letterbox origin", "        let picturePoint = CGPoint(x: videoRect.minX + point.x * videoRect.width,\n                                   y: videoRect.minY + point.y * videoRect.height)", "        let picturePoint = CGPoint(x: videoRect.minX + point.x * videoRect.width,\n                                   y: point.y * videoRect.height)"),
+    ("F5 follow ignores the frame's fitted width", "        let picturePoint = CGPoint(x: videoRect.minX + point.x * videoRect.width,\n                                   y: videoRect.minY + point.y * videoRect.height)", "        let picturePoint = CGPoint(x: videoRect.minX + point.x * pane.width,\n                                   y: videoRect.minY + point.y * videoRect.height)"),
+    ("F6 the band a fixed 22 pt (the pointer kept closer to the edge)", "            let edge = min(44, span / 4)\n            return min(span - edge, max(edge, at)) - at", "            let edge = min(22, span / 4)\n            return min(span - edge, max(edge, at)) - at"),
     ("F7 follow moves the pointer to the band's far side", "return min(span - edge, max(edge, at)) - at", "return span - edge - at"),
     ("F8 follow past the picture's edge across (the pane uncovered)",
      "offset = CGSize(width: min(maxX, max(-maxX, offset.width + shift(at.x, span: pane.width))),",
@@ -59,7 +60,7 @@ MUTANTS = [
     ("P11 the words without the slower pointer", "and the trackpad moves the pointer more slowly the further you zoom in.",
      "and the trackpad moves the pointer as before."),
     # The stroke.
-    ("S1 two fingers on a zoomed picture not the picture's at once", "            if owner == .undecided, self.target == .picture, zoom.isZoomed { owner = .picture }\n", ""),
+    ("S1 two fingers on a zoomed picture not the picture's at once", "            if owner == .undecided, self.target == .picture, zoom.isZoomed, !scrollsZoomed { owner = .picture }\n", ""),
     ("S2 the pan's start always the Mac's (a pinch whose midpoint moved scrolls)",
      "                if pinched > travel {\n                    owner = target == .picture ? .picture : .macPinch\n                    if owner == .macPinch { macStep(to: [a, b]) }\n                    return\n                }\n", ""),
     ("S3 a pinch judged by its spacing alone (a drifting scroll zooms)", "guard pinched >= Self.pinchTravel, pinched > travel else { return false }",

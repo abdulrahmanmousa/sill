@@ -126,7 +126,8 @@ struct StreamZoom: Equatable, Sendable {
         let at = zoomedPoint(CGPoint(x: videoRect.minX + point.x * videoRect.width,
                                      y: videoRect.minY + point.y * videoRect.height), in: pane)
         func inside(_ at: CGFloat, span: CGFloat) -> CGFloat {
-            if at >= 0, at <= span { return at }
+            // The edge itself is in view: a pointer in the frame's corner is a hair off it, either way, at some zooms.
+            if at >= -0.001, at <= span + 0.001 { return at }
             let edge = min(44, span / 4)
             return min(span - edge, max(edge, at))
         }

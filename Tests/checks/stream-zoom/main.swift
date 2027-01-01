@@ -984,6 +984,13 @@ do {
           && covers(next, next.pane))
 }
 
+/// A place in the frame: one in four a corner, where the Mac's pointer often is. (Never `CGPoint(x: .random(in: 0...1), …)`:
+/// whole numbers alone, so nothing but corners.)
+func framePoint(_ rng: inout SystemRandomNumberGenerator) -> CGPoint {
+    if Int.random(in: 0..<4, using: &rng) == 0 { return CGPoint(x: CGFloat(Int.random(in: 0...1, using: &rng)), y: CGFloat(Int.random(in: 0...1, using: &rng))) }
+    return CGPoint(x: CGFloat.random(in: 0...1, using: &rng), y: CGFloat.random(in: 0...1, using: &rng))
+}
+
 // MARK: - Trackpad mode's pad over the picture: a pinch zooms, two fingers together scroll at any zoom
 
 do {
@@ -1023,7 +1030,7 @@ do {
     var seen = true, kept = true, inFrame = true, calm = true
     for _ in 0..<20_000 {
         let z = zoomed(.random(in: 1.1...5, using: &rng), at: CGPoint(x: .random(in: 100...700, using: &rng), y: .random(in: 0...400, using: &rng)), in: size)
-        let p = CGPoint(x: .random(in: 0...1, using: &rng), y: .random(in: 0...1, using: &rng))
+        let p = framePoint(&rng)
         func screen(_ p: CGPoint) -> CGPoint { z.zoomedPoint(CGPoint(x: rect.minX + p.x * rect.width, y: rect.minY + p.y * rect.height), in: size) }
         let q = z.shownPointer(p, videoRect: rect), was = screen(p), now = screen(q)
         let pane = CGRect(origin: .zero, size: size)
@@ -1041,6 +1048,18 @@ do {
     check("20,000 pinches: one that showed already is not moved", kept)
     check("20,000 pinches: it stays on the frame", inFrame)
     check("20,000 pinches: the next move does not pull the picture away", calm)
+    // The Mac's pointer in a corner of the screen, zoomed about there step by step: on the pane's very edge, a hair either side.
+    var corner = true
+    for _ in 0..<5_000 {
+        let p = CGPoint(x: CGFloat(Int.random(in: 0...1, using: &rng)), y: CGFloat(Int.random(in: 0...1, using: &rng)))
+        let at = CGPoint(x: p.x * size.width, y: p.y * size.height), whole = CGRect(origin: .zero, size: size)
+        var z = Z()
+        for _ in 0..<6 {
+            z.pinch(factor: CGFloat.random(in: 1.01...1.3, using: &rng), from: at, to: at, in: size)
+            if z.shownPointer(p, videoRect: whole) != p { corner = false }
+        }
+    }
+    check("5,000 zooms about a corner of the screen: a pointer there stays there", corner)
 }
 
 // MARK: - Follow the Pointer: the switch (PR #327; the review of 2026-11-18)
@@ -1108,7 +1127,7 @@ do {
         let fit = min(w / video.width, h / video.height)
         let rect = CGRect(x: (w - video.width * fit) / 2, y: (h - video.height * fit) / 2,
                           width: video.width * fit, height: video.height * fit)
-        let p = CGPoint(x: .random(in: 0...1, using: &rng), y: .random(in: 0...1, using: &rng))
+        let p = framePoint(&rng)
         let inPicture = CGPoint(x: rect.minX + p.x * rect.width, y: rect.minY + p.y * rect.height)
         let before = z.zoomedPoint(inPicture, in: pane)
         var followed = z
