@@ -25242,6 +25242,58 @@
         }
       }
     },
+    "Bigger Trackpad While Typing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Größeres Trackpad beim Tippen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Trackpad más grande al escribir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Trackpad agrandi pendant la saisie"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "入力中はトラックパッドを広げる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "입력하는 동안 트랙패드 크게"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Trackpad Maior ao Digitar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "输入时放大触控板"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "輸入時放大觸控式軌跡板"
+          }
+        }
+      }
+    },
     "Black" : {
       "localizations" : {
         "de" : {
@@ -41057,6 +41109,58 @@
         }
       }
     },
+    "Held upright, while the keyboard is up the trackpad takes the place of the buttons, the thumbnails and the keys. Two buttons stay on it: one puts the keyboard away, and ⌘ shows the keys until you have used a shortcut. Everything comes back with the keyboard put away." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Im Hochformat nimmt das Trackpad den Platz der Tasten der Leiste, der Miniaturen und der Tastenreihe ein, solange die Tastatur eingeblendet ist. Zwei Tasten bleiben darauf: Eine blendet die Tastatur aus, und ⌘ zeigt die Tastenreihe, bis du einen Kurzbefehl verwendet hast. Blendest du die Tastatur aus, ist alles wieder da."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En vertical, mientras el teclado está desplegado, el trackpad ocupa el lugar de los botones, las miniaturas y las teclas. En él quedan dos botones: uno guarda el teclado y ⌘ muestra las teclas hasta que hayas usado un atajo. Al guardar el teclado, todo vuelve."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En mode portrait, tant que le clavier est affiché, le trackpad prend la place des boutons, des vignettes et des touches. Deux boutons y restent : l’un range le clavier, et ⌘ affiche les touches jusqu’à ce que vous ayez utilisé un raccourci. Tout revient une fois le clavier rangé."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "縦向きに持つと、キーボードが出ているあいだは、ボタン、サムネール、キーの場所までトラックパッドが広がります。トラックパッドには2つのボタンが残ります。1つはキーボードをしまい、⌘はショートカットを使うまでキーを表示します。キーボードをしまうと、すべて元に戻ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "세로로 들면 키보드가 올라와 있는 동안 트랙패드가 버튼, 축소판, 키의 자리를 차지합니다. 트랙패드에는 버튼 두 개가 남습니다. 하나는 키보드를 내리고, ⌘는 단축키를 사용할 때까지 키를 보여 줍니다. 키보드를 내리면 모두 다시 나타납니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Na vertical, enquanto o teclado está à mostra, o trackpad ocupa o lugar dos botões, das miniaturas e das teclas. Dois botões continuam nele: um guarda o teclado, e ⌘ mostra as teclas até você usar um atalho. Tudo volta quando o teclado é guardado."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "竖着拿时，键盘弹出期间，触控板会占用按钮、缩略图和按键的位置。触控板上保留两个按钮：一个收起键盘，⌘ 则显示按键，直到你用过一次快捷键。收起键盘后，一切都会回来。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "直拿時，鍵盤彈出期間，觸控式軌跡板會佔用按鈕、縮覽圖和按鍵的位置。軌跡板上保留兩個按鈕：一個收起鍵盤，⌘ 則顯示按鍵，直到你用過一次快速鍵。收起鍵盤後，一切都會再次顯示。"
+          }
+        }
+      }
+    },
     "Held upright, while the keyboard is up the window thumbnails and the Menus button beside them step aside, so the keys sit right under the buttons and more of the trackpad shows. Put the keyboard away to bring them back." : {
       "localizations" : {
         "de" : {
@@ -41521,6 +41625,58 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "隱藏鍵盤"
+          }
+        }
+      }
+    },
+    "Hide the modifier keys" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sondertasten ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ocultar las teclas de modificación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Masquer les touches de modification"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "修飾キーを隠す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "보조 키 가리기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ocultar as teclas modificadoras"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "隐藏修饰键"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "隱藏變更鍵"
           }
         }
       }

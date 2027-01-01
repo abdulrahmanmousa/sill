@@ -680,7 +680,7 @@ Trackpad gestures; on unless turned off), on an iPad Pencil Pressure and Tilt (b
 off unless turned on) with the three switches under it; on an iPhone Duo Laptop Keyboard, with Controls in the Crease and
 Swipe to Type under it; and, on a Mac running the iPad app, Send ⌘ Shortcuts (below; on
 unless turned off). Bar and Keys has what is only about the bar: Key Row, Arrow Keys on an iPhone, Function Keys, Sound Key, Hold
-to Lock Modifiers, Hide Aa, Hold to Show Window Controls and Hide Thumbnails While Typing (Start in Full Screen and Shake to Show Controls stay on Picture and Display). None of them is ever sent to the Mac, and last come Take
+to Lock Modifiers, Hide Aa, Hold to Show Window Controls, Bigger Trackpad While Typing and, with that off, Hide Thumbnails While Typing (Start in Full Screen and Shake to Show Controls stay on Picture and Display). None of them is ever sent to the Mac, and last come Take
 the Tour, What's New and Set Up Sill Again.
 
 A Debug build on a device or simulator that never had Sill opens with the first-time setup
@@ -767,6 +767,15 @@ estimate's below, and the same lift applies over a taller keyboard. Hide
 Thumbnails While Typing (Settings › This iPhone, off by default) tucks the
 thumbnails and the Menus button away whenever the keyboard is up, so the key
 row sits under the buttons and more of the trackpad shows above the keyboard.
+
+Bigger Trackpad While Typing (Settings › Bar and Keys, on unless turned off; an
+iPhone's) goes further: while the keyboard is up the buttons, the thumbnails and
+the key row are all away and the trackpad starts right under the picture, 245 pt
+of it over Apple's keyboard on an iPhone 13 instead of 39. Two buttons stay in
+its top corners: one puts the keyboard away, and ⌘ brings the key row out just
+above the keyboard, where it stays until its modifiers have been used (or while
+one is locked). The picture does not move as it comes and goes. With it on, Hide
+Thumbnails While Typing has nothing left to hide and its row is not shown.
 
 Larger Picture (Settings › This iPhone, off by default; issue #58,
 docs/larger-picture-plan.md) gives a phone held upright more picture while a

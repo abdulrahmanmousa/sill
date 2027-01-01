@@ -202,6 +202,10 @@ struct PortraitStreamScreen: View {
     @ObservedObject private var keyboardFrame = KeyboardFrameMonitor.shared
     /// Hide Thumbnails While Typing (PhoneKeyboardLift.switchKey): off unless turned on, never sent.
     @AppStorage(PhoneKeyboardLift.switchKey) private var hideThumbnailsWhileTyping = PhoneKeyboardLift.defaultOn
+    /// Bigger Trackpad While Typing (PhoneKeyboardLift.typingKey): on unless turned off, never sent. And its key row, shown by
+    /// its button until a use spends what is latched there, the button again, or the keyboard goes.
+    @AppStorage(PhoneKeyboardLift.typingKey) private var typingTrackpad = PhoneKeyboardLift.typingDefaultOn
+    @State private var typingKeys = false
     /// Touch Controller's switch: the halves of an iPad's small window split for it (TouchPadRoom.halves).
     @AppStorage(GamepadPolicy.touchSwitchKey) private var touchControllerOn = false
     /// Share Microphone's switch, Sill's one: the key row's Mic lights with it (ShareKeys).
@@ -722,12 +726,12 @@ struct PortraitStreamScreen: View {
         // preview, whose rows are hidden or the layout's own. On the Duo's cover a lift up beside the camera's
         // column takes every row back to its width without the column (`lift.layout`, the widths drawn).
         let lift = PhoneKeyboardLift(layout, glass: hidden || preview ? nil : phoneGlass(origin: origin),
-                                     tuck: hideThumbnailsWhileTyping)
+                                     tuck: hideThumbnailsWhileTyping, clear: clearsForTyping, keys: typingKeys)
         let span = lift.layout.trackpadSpan(video: client.videoSize)
         return phoneStack(layout, lift: lift, span: span)
             // The rows go up and come back with the keyboard (its own animation carries the frame's reports;
             // this one too a change that `keyboardShown` makes a moment after it).
-            .animation(.easeOut(duration: 0.25), value: [lift.lift, lift.tucked ? 1 : 0])
+            .animation(.easeOut(duration: 0.25), value: [lift.lift, lift.tucked ? 1 : 0, lift.cleared ? 1 : 0, lift.keysOut ? 1 : 0])
             // The viewport: the picture's pane, or with Larger Picture its whole room (never the pane
             // at the picture's shape, which would hold a window at the shape it has); full screen, the room.
             // Never the lifted room: the Mac resizes nothing for a keyboard.
@@ -742,10 +746,47 @@ struct PortraitStreamScreen: View {
                 if !preview { KeyboardFrameMonitor.shared.unplaced = frame }
             }
             // A thumbnail's lights hang from the strip: as it tucks away they close, rather than wait unseen.
-            .onChange(of: lift.tucked) { _, tucked in if tucked, windowMenu != nil { windowMenu = nil } }
+            .onChange(of: lift.tucked || lift.cleared) { _, tucked in if tucked, windowMenu != nil { windowMenu = nil } }
+            // Typing begins with no key row, each time.
+            .onChange(of: lift.cleared) { _, cleared in if !cleared { typingKeys = false } }
             #if DEBUG
             .modifier(PhoneConsole(layout: layout, lift: lift, span: span, video: client.videoSize, origin: origin, quiet: preview || hidden))
             #endif
+    }
+
+    /// Whether the rows may go for Bigger Trackpad While Typing: not while the Apps list hangs from row 1, the tour points at the
+    /// rows, or the touch controller has the trackpad's place.
+    private var clearsForTyping: Bool { typingTrackpad && !drawerOpen && !tour && !tourReads && !touchPadOn }
+
+    /// A key, a character or a click used what is latched (ModifierLock). The key row brought out while typing was for that, so
+    /// it goes, unless a modifier is locked on.
+    private func modifiersUsed() {
+        latched = ModifierLock.spent(locked: locked)
+        if typingKeys, locked.isEmpty { typingKeys = false }
+    }
+
+    /// The two buttons on the trackpad while typing, in the bar's look: the key row, and the keyboard put away.
+    @ViewBuilder private func typingButtons(on pad: CGRect, in size: CGSize) -> some View {
+        let side = PhoneKeyboardLift.cornerButton
+        BarButton(open: typingKeys, width: side, height: side, radius: 12,
+                  accessibilityLabel: typingKeys ? String(localized: "Hide the modifier keys") : String(localized: "Show the modifier keys"),
+                  action: { typingKeys.toggle() }) {
+            Image(systemName: "command")
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(typingKeys ? Palette.accent : Palette.text)
+        }
+        .accessibilityShowsLargeContentViewer { Label(String(localized: "Keys"), systemImage: "command") }
+        .placed(PhoneKeyboardLift.keysButton(on: pad), in: size)
+        .transition(.opacity.lettingGo)
+        BarButton(open: false, width: side, height: side, radius: 12,
+                  accessibilityLabel: String(localized: "Hide the keyboard"), action: { overlay.toggleKeyboard() }) {
+            Image(systemName: "keyboard.chevron.compact.down")
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(Palette.text)
+        }
+        .accessibilityShowsLargeContentViewer { Label(String(localized: "Keyboard"), systemImage: "keyboard.chevron.compact.down") }
+        .placed(PhoneKeyboardLift.keyboardButton(on: pad), in: size)
+        .transition(.opacity.lettingGo)
     }
 
     /// The software keyboard's top in this screen (`origin`: this screen's in the window, as the keyboard's
@@ -768,7 +809,11 @@ struct PortraitStreamScreen: View {
         // (TouchPadLayout.Placement; StreamScreen draws it, TouchPadRoom.standing): both stay empty here. Row 1 keeps the
         // Keyboard button, and with the keyboard up the rows lift as ever.
         let keysShown = TouchPadLayout.Placement.phoneKeyRowShown(controllerOn: touchPadOn, keyboardUp: keyboardShown)
-        let rows: [CGRect] = larger ? [lift.row1, lift.keys, lift.trackpad] : [lift.row1, lift.strip, lift.keys, lift.trackpad]
+        let pad = lift.pad(video: client.videoSize)
+        let rows: [CGRect] = larger ? [lift.row1, lift.keys, pad] : [lift.row1, lift.strip, lift.keys, pad]
+        // While typing with a bigger trackpad the rows are away, the key row until its button shows it: what it has latched then
+        // rides nothing (ModifierLock.carried).
+        let keysAway = lift.cleared && !lift.keysOut
         let rects: [CGRect] = [hidden ? room : lift.frame(video: client.videoSize)] + rows
         return ZStack(alignment: .topLeading) {
             // The swipe in's preview draws the rows with the black they sit on and nothing of the picture's place
@@ -788,32 +833,36 @@ struct PortraitStreamScreen: View {
             // the strip but for its first thumbnail's badge, which sticks out past row 1's leading
             // edge; the strip goes while it is open, so nothing cut shows beside it.
             PhoneRows(size: layout.size, rects: rects) {
-                picturePane(measured: false, keys: ModifierLock.keyRowOnScreen(upright: true, controlsHidden: hidden, rowDisplaced: false))
+                picturePane(measured: false, keys: ModifierLock.keyRowOnScreen(upright: true, controlsHidden: hidden, rowDisplaced: keysAway))
                     .accessibilityHidden(drawerOpen)
                 if !hidden {
                     phoneRow1(lift.layout, menus: larger && client.menus.hasMenus)
+                        .modifier(TuckedAway(tucked: lift.cleared))
                         .transition(chromeTransition)
                     if !larger {
                         phoneRow2(lift.layout)
                             .opacity(drawerOpen ? 0 : 1)
                             .accessibilityHidden(drawerOpen)
-                            .modifier(TuckedAway(tucked: lift.tucked))
+                            .modifier(TuckedAway(tucked: lift.tucked || lift.cleared))
                             .transition(chromeTransition)
                     }
                     if keysShown {
-                        keyRow(.phone).accessibilityHidden(drawerOpen)
+                        keyRow(.phone, hidden: keysAway).accessibilityHidden(drawerOpen)
+                            .modifier(TuckedAway(tucked: keysAway))
                             .transition(chromeTransition)
                     } else {
                         Color.clear.accessibilityHidden(true)
                     }
                     if TouchPadLayout.Placement.trackpadShown(controllerOn: touchPadOn) {
-                        trackpad(verticalSpan: span).accessibilityHidden(drawerOpen)
+                        trackpad(verticalSpan: span, keysShown: !keysAway).accessibilityHidden(drawerOpen)
                             .transition(chromeTransition)
                     } else {
                         Color.clear.accessibilityHidden(true)
                     }
                 }
             }
+
+            if lift.cleared { typingButtons(on: pad, in: layout.size) }
 
             // The drawer and its dim follow row 1 when the keyboard lifts it (Apps leaves the keyboard up).
             if drawerOpen, !preview {
@@ -942,7 +991,7 @@ struct PortraitStreamScreen: View {
                          isKeyboardShown: $keyboardShown,
                          latchedModifiers: ModifierLock.carried(latched, keyRowOnScreen: keys),
                          lockedModifiers: ModifierLock.carried(locked, keyRowOnScreen: keys),
-                         onModifiersConsumed: { latched = ModifierLock.spent(locked: locked) },
+                         onModifiersConsumed: { modifiersUsed() },
                          sendGesture: { client.sendGesture($0, fingers: $1) },
                          pen: client.penLink,
                          dictatedBreaks: client.dictatedBreakLink,
@@ -965,7 +1014,7 @@ struct PortraitStreamScreen: View {
                              feed: { let f = client.pointerFeedState; return (f.anchor, f.reseeds) },
                              onFingers: { client.trackpadFingers($0) },
                              latched: ModifierLock.carried(latched, keyRowOnScreen: keys),
-                             onModifiersConsumed: { latched = ModifierLock.spent(locked: locked) },
+                             onModifiersConsumed: { modifiersUsed() },
                              locked: ModifierLock.carried(locked, keyRowOnScreen: keys),
                              verticalSpan: nil,
                              sendGesture: { client.sendGesture($0, fingers: $1) },
@@ -1020,25 +1069,26 @@ struct PortraitStreamScreen: View {
     }
 
     @ViewBuilder
-    private func trackpad(verticalSpan: CGFloat?, hands: TypingHands? = nil) -> some View {
+    private func trackpad(verticalSpan: CGFloat?, hands: TypingHands? = nil, keysShown: Bool = true) -> some View {
         if preview {
             // The swipe in's preview: the well as it looks, no surface (its recognizers, the pointer's feed).
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .fill(Palette.trackpad)
                 .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
         } else {
-            liveTrackpad(verticalSpan: verticalSpan, hands: hands)
+            liveTrackpad(verticalSpan: verticalSpan, hands: hands, keysShown: keysShown)
         }
     }
 
-    private func liveTrackpad(verticalSpan: CGFloat?, hands: TypingHands?) -> some View {
+    /// `keysShown`: a key row shows what is latched, so a click carries it (ModifierLock.carried).
+    private func liveTrackpad(verticalSpan: CGFloat?, hands: TypingHands?, keysShown: Bool) -> some View {
         Trackpad(send: { client.sendInput($0) },
                  setPointer: { client.setOwnPointer($0, from: .trackpad) },
                  feed: { let f = client.pointerFeedState; return (f.anchor, f.reseeds) },
                  onFingers: { client.trackpadFingers($0) },
-                 latched: latched,
-                 onModifiersConsumed: { latched = ModifierLock.spent(locked: locked) },
-                 locked: locked,
+                 latched: ModifierLock.carried(latched, keyRowOnScreen: keysShown),
+                 onModifiersConsumed: { modifiersUsed() },
+                 locked: ModifierLock.carried(locked, keyRowOnScreen: keysShown),
                  verticalSpan: verticalSpan,
                  sendGesture: { client.sendGesture($0, fingers: $1) },
                  fingersSilent: { client.fingersSilent(strokeBeganAt: $0) },
@@ -1153,7 +1203,8 @@ private struct AfterRow1: ViewModifier {
     }
 }
 
-/// The thumbnails' row while Hide Thumbnails While Typing tucks it away (`PhoneKeyboardLift.tucked`): out of
+/// The thumbnails' row while Hide Thumbnails While Typing tucks it away (`PhoneKeyboardLift.tucked`), and every row
+/// while Bigger Trackpad While Typing has their place (`cleared`): out of
 /// sight, touch and VoiceOver, and the same view, so its thumbnails' scroll is as it was when it comes back.
 private struct TuckedAway: ViewModifier {
     let tucked: Bool

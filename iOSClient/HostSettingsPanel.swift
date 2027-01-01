@@ -243,6 +243,8 @@ struct HostSettingsPanel: View {
     /// This iPhone's Hide Thumbnails While Typing (PhoneKeyboardLift.switchKey): off unless turned on, read by
     /// the stream screen held upright while the keyboard is up, never sent; offered on an iPhone alone.
     @AppStorage(PhoneKeyboardLift.switchKey) private var hideThumbnailsWhileTyping = PhoneKeyboardLift.defaultOn
+    /// Its Bigger Trackpad While Typing (PhoneKeyboardLift.typingKey): on unless turned off, read and offered as that one.
+    @AppStorage(PhoneKeyboardLift.typingKey) private var typingTrackpad = PhoneKeyboardLift.typingDefaultOn
     /// This device's Keyboard When Apps Opens (AppsKeyboard): off unless turned on, read as the Apps list opens, never sent.
     @AppStorage(AppsKeyboard.key) private var appsKeyboard = AppsKeyboard.defaultOn
     /// This device's switch for Follow the Pointer (PR #327, issue #311; StreamZoom.FollowPointer): off
@@ -1690,6 +1692,7 @@ struct HostSettingsPanel: View {
         h.fastScreen = offersHighFrameRateAway
         h.largerPicture = offersLargerPicture
         h.hideThumbnails = PhoneKeyboardLift.offered(phoneArrangement: DuoLayout.phoneArrangement)
+        h.hideThumbnailsRow = !typingTrackpad
         h.laptopKeyboardRowsUnder = laptopKeyboard
         h.arrowKeys = PhoneKeyRow.offered(phoneArrangement: DuoLayout.phoneArrangement)
         h.macKeyCommands = MacKeyCommands.offered(isiOSAppOnMac: Self.onAMac)
@@ -1866,6 +1869,7 @@ struct HostSettingsPanel: View {
         case .rotate: return AnyView(rotateControl)
         case .textFields: return AnyView(textFieldsControl)
         case .suggestions: return AnyView(suggestionsControl)
+        case .typingTrackpad: return AnyView(typingTrackpadControl)
         case .hideThumbnails: return AnyView(hideThumbnailsControl)
         case .clipboard: return AnyView(clipboardControl)
         case .pasteRightAway: return AnyView(pasteRightAwayControl)
@@ -2395,6 +2399,14 @@ struct HostSettingsPanel: View {
             client.updateTextFocusAsk()
             client.onTextField?(.suggestionsSwitched)
         }
+    }
+
+    @ViewBuilder private var typingTrackpadControl: some View {
+        Toggle(isOn: $typingTrackpad) {
+            RowName(PhoneKeyboardLift.Copy.typingTitle).foregroundStyle(Palette.text)
+        }
+        .padding(.vertical, 6)          // as the one under it
+        .rowFrame()
     }
 
     @ViewBuilder private var hideThumbnailsControl: some View {
@@ -2943,6 +2955,7 @@ struct HostSettingsPanel: View {
         case .rotate: return PinchRouting.rotateTitle(mac: mac)
         case .textFields: return TextFieldKeyboard.Copy.title
         case .suggestions: return SystemSuggestions.Copy.title
+        case .typingTrackpad: return PhoneKeyboardLift.Copy.typingTitle
         case .hideThumbnails: return PhoneKeyboardLift.Copy.title
         case .clipboard: return ClipboardPolicy.Copy.switchTitle
         case .pasteRightAway: return ClipboardPolicy.Copy.rightAwayTitle(mac: mac)
@@ -3065,6 +3078,7 @@ struct HostSettingsPanel: View {
         case .rotate: return on(rotateOnMac)
         case .textFields: return on(textFieldKeyboard)
         case .suggestions: return on(systemSuggestions)
+        case .typingTrackpad: return on(typingTrackpad)
         case .hideThumbnails: return on(hideThumbnailsWhileTyping)
         case .clipboard: return on(clipboardOn)
         case .pasteRightAway: return on(pasteRightAway)
@@ -3156,6 +3170,7 @@ struct HostSettingsPanel: View {
         case .rotate: return [PinchRouting.rotateFootnote]
         case .textFields: return [TextFieldKeyboard.Copy.footnote(mac: mac)]
         case .suggestions: return [SystemSuggestions.Copy.footnote(mac: mac, device: device)]
+        case .typingTrackpad: return [PhoneKeyboardLift.Copy.typingFootnote]
         case .hideThumbnails: return [PhoneKeyboardLift.Copy.footnote]
         case .clipboard, .pasteRightAway, .clipboardImages, .paste:
             let titles = [SettingsMenus.Setting.clipboard, .pasteRightAway, .clipboardImages, .paste].map { title($0, mac: mac) }
@@ -3912,13 +3927,19 @@ struct HostSettingsPanel: View {
     }
 
     /// Hide Thumbnails While Typing (PhoneKeyboardLift): the thumbnails' row of an iPhone held upright while the keyboard
-    /// is up. On every iPhone, the iPhone Duo too (its cover), never on an iPad.
+    /// is up. On every iPhone, the iPhone Duo too (its cover), never on an iPad. Over it Bigger Trackpad While Typing, which puts
+    /// every row away, the thumbnails too: with it on, the other has nothing left to hide and is not there.
     @ViewBuilder private var hideThumbnailsRow: some View {
         if PhoneKeyboardLift.offered(phoneArrangement: DuoLayout.phoneArrangement) {
             Rows {
-                one(.hideThumbnails)
+                one(.typingTrackpad)
+                if !typingTrackpad {
+                    RowDivider()
+                    one(.hideThumbnails)
+                }
             }
-            Footnote(text: PhoneKeyboardLift.Copy.footnote)
+            Footnote(text: PhoneKeyboardLift.Copy.typingFootnote)
+            if !typingTrackpad { Footnote(text: PhoneKeyboardLift.Copy.footnote) }
         }
     }
 

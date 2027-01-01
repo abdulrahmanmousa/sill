@@ -29,7 +29,7 @@ extension SettingsMenus {
         case touchMode, trackpadSpeed, holdThenDrag, reverseScrolling, followPointer, gestures, pinch, rotate
         // Bar and Keys. All but Key Row were on other pages before it (Noah, 2026-12-27), by these names.
         case keyRow, arrowKeys, functionKeys, standardFunctionKeys, soundKey, holdToLock
-        case hideAa, thumbnailHold, hideThumbnails
+        case hideAa, thumbnailHold, typingTrackpad, hideThumbnails
         // Keyboard and Dictation.
         case textFields, suggestions, clipboard, pasteRightAway, clipboardImages, paste
         case laptopKeyboard, laptopFlat, creaseStrip, swipeToType, wordSuggestions
@@ -77,7 +77,7 @@ extension SettingsMenus {
             case .pinch, .rotate: return .pinch
             case .textFields: return .textFields
             case .suggestions: return .suggestions
-            case .hideThumbnails: return .hideThumbnails
+            case .typingTrackpad, .hideThumbnails: return .hideThumbnails
             case .clipboard, .pasteRightAway, .clipboardImages, .paste: return .clipboard
             case .keyRow: return .keyRow
             case .arrowKeys, .functionKeys, .standardFunctionKeys, .soundKey, .holdToLock: return .rowKeys
@@ -130,6 +130,7 @@ extension SettingsMenus {
         case .fillDesktop: return h.fillDesktop
         case .mute, .recordSound: return h.macHasSound
         case .cameraPosition, .cameraMirror: return h.cameraRowsUnder
+        case .hideThumbnails: return h.hideThumbnailsRow
         case .rotate: return h.rotate
         case .pasteRightAway, .paste: return h.clipboardRowsUnder
         case .clipboardImages: return h.clipboardRowsUnder && h.clipboardImages

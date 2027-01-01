@@ -163,7 +163,8 @@ enum SettingsMenus {
         case keyRow, rowKeys
         /// Hide Aa When It Can’t Be Used (AaButton; Noah, 2026-12-23), every device's.
         case hideAa
-        /// Hold to Show Window Controls, and Hide Thumbnails While Typing (an iPhone's): the bar's thumbnails.
+        /// Hold to Show Window Controls, the bar's thumbnails; Bigger Trackpad While Typing and Hide Thumbnails While Typing (an
+        /// iPhone's), what of the rows goes while the keyboard is up.
         case thumbnailHold, hideThumbnails
         // Keyboard and Dictation.
         /// Keyboard for Text Fields (TextFieldKeyboard).
@@ -299,8 +300,10 @@ enum SettingsMenus {
         /// This device's screen shows more than 60 fps (High Frame Rate Away, Even Motion; EvenMotion.offered).
         var fastScreen = false
         var largerPicture = false
-        /// Hide Thumbnails While Typing (an iPhone's).
+        /// Bigger Trackpad While Typing and Hide Thumbnails While Typing (an iPhone's).
         var hideThumbnails = false
+        /// Hide Thumbnails While Typing's own row: under Bigger Trackpad While Typing while that is off.
+        var hideThumbnailsRow = false
         /// Controls in the Crease and Swipe to Type, under Laptop Keyboard while that is on.
         var laptopKeyboardRowsUnder = false
         /// Arrow Keys (an iPhone's).

@@ -1202,9 +1202,10 @@ picture): `keyboard ghost: show 2 frame 1: …` on the console and each show's s
 yellow label on the stream's window; `-SillKeyboardTraits system` asks for the keyboard a
 plain text field gets (corrections, predictions, capitals) for one run, to tell whether
 Sill's bare keyboard is what brings them (what it corrects goes to the Mac).
+`-Sill.typingTrackpad 0` turns Bigger Trackpad While Typing off for one run, and with it
 `-Sill.hideThumbnailsWhileTyping 1` turns Hide
-Thumbnails While Typing on for one run (the normal app too), `-SillSettingsScroll
-typing` scrolls the Settings panel to it (`camera`: to Around the Camera, on the Duo).
+Thumbnails While Typing on (the normal app too), `-SillSettingsScroll
+typing` scrolls the Settings panel to them (`camera`: to Around the Camera, on the Duo).
 Hide Aa When It Can’t Be Used (AaButton, on by default since 2026-12-27): `-Sill.hideAaUnusable 0` turns it off for one run (the normal app too),
 and in the mock `-SillActiveAt '<s> <desktop|none|window ID>[; …]'` changes what streams at those seconds, so the button goes
 and comes (`-SillSlowMotion F` slows it for a photo): `Scripts/harness-photos/aa-hide-duo.cases`.

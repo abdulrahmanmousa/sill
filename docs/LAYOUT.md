@@ -2116,7 +2116,10 @@ Below, "this file" means CLAUDE.md, and "Build and run below" means docs/BUILD-A
   (`frame(video:)`; the viewport stays the layout's), the trackpad from under
   the moved key row, the drawer and the dim with row 1; Hide Thumbnails While
   Typing (`switchKey`, off: the thumbnails' row and its Menus button tucked
-  away while a keyboard is up, the key row in their place, `tucked`), its
+  away while a keyboard is up, the key row in their place, `tucked`), Bigger
+  Trackpad While Typing (`typingKey`, on: every row away, the trackpad from under
+  the picture's frame, `cleared`, `pad(video:)`; the key row just above the
+  keyboard while asked for, `keysOut`; its two corner buttons), their
   words and the console's `keys: …` line; on the Duo's cover a lift that would
   take a row up beside what iOS keeps of the camera's column places every row as
   without the column (`layout`, `clearOfColumn`); pure,

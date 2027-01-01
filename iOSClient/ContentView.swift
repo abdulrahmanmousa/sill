@@ -207,8 +207,9 @@ struct ContentView: View {
 ///   accessory view, labelled a stand-in), so UIKit's keyboard is N pt taller and says so, as a third-party
 ///   keyboard with a bar of its own would be: a simulator installs none. With `-SillKeyboardToggle` on the
 ///   iPhone Duo's cover (`-SillLayout 466x678 -SillHinge closed`, the cover's own size) or a phone, the rows
-///   stay above it (PhoneKeyboardLift; the console's `keys: …` lines). `-Sill.hideThumbnailsWhileTyping 1`
-///   turns Hide Thumbnails While Typing on for one run, in the normal app too.
+///   stay above it (PhoneKeyboardLift; the console's `keys: …` lines). `-Sill.typingTrackpad 0` turns
+///   Bigger Trackpad While Typing off for one run, and with it `-Sill.hideThumbnailsWhileTyping 1` turns Hide
+///   Thumbnails While Typing on, in the normal app too.
 /// * `-SillKeyboardProbe 1` — every software keyboard notification on the console ("keyboard probe
 ///   12.345: UIKeyboardWillChangeFrameNotification: begin 0,555 669×396, end 0,455.5 669×495.5; a reading"),
 ///   and the keyboard's views when a look tells nothing: how the inner display's numbers were measured

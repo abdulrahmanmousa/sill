@@ -22,6 +22,12 @@ import CoreGraphics
 ///   takes its place, 16 pt under row 1's buttons as Larger Picture has it, so more of the trackpad shows
 ///   above the keyboard; the lift then only if the keyboard still covers the key row. Larger Picture's
 ///   arrangement has no thumbnails' row, so the switch changes nothing there.
+/// - **Bigger Trackpad While Typing** (`typingKey`; docs/steps/2027-01-01-typing-trackpad.md): while a keyboard is up
+///   row 1, the thumbnails and the key row are all away (`cleared`) and the trackpad runs from under the picture
+///   (`pad(video:)`): 245 pt of it above the keyboard on an iPhone 13, where the rows left 39. Two buttons stand in its
+///   top corners: one puts the keyboard away, the other shows the key row just above the keyboard (`keysOut`), the
+///   trackpad then ending over it. The picture keeps its frame unless the trackpad and the key row would not both have
+///   room (`leastPad`), and never moves as the key row comes and goes.
 /// While anything moved, the trackpad runs from `rowGap` under the key row to `bottom` off the screen's
 /// foot (under the keyboard but for what shows above it). The drawer follows row 1 (the standard one hangs
 /// from it, Larger Picture's stands above it) and the dim is everything but row 1. Settings takes the
@@ -37,6 +43,14 @@ struct PhoneKeyboardLift: Equatable {
     static let switchKey = "Sill.hideThumbnailsWhileTyping"
     /// New behaviour is off unless turned on (Noah, 2026-11-18).
     static let defaultOn = false
+    /// Bigger Trackpad While Typing's, read and kept as the one above. On unless turned off (asked for so, 2027-01-01).
+    static let typingKey = "Sill.typingTrackpad"
+    static let typingDefaultOn = true
+    /// The least of the trackpad between the picture and the key row while typing: its two buttons, `cornerInset` round them.
+    static let leastPad = cornerButton + 2 * cornerInset
+    /// The two buttons in the trackpad's top corners, and how far in they stand.
+    static let cornerButton: CGFloat = 44
+    static let cornerInset: CGFloat = 10
 
     /// The arrangement the rows are placed from: the one for no keyboard (the standard one, or Larger Picture's
     /// above its estimate), or, on the Duo's cover while a lift would take a row that reaches into the camera's
@@ -48,6 +62,10 @@ struct PhoneKeyboardLift: Equatable {
     /// Whether the thumbnails' row (the strip and the Menus button beside it) is tucked away: Hide Thumbnails
     /// While Typing on, a keyboard up, the standard arrangement.
     let tucked: Bool
+    /// Whether the rows are away and the trackpad has their place: Bigger Trackpad While Typing on, a keyboard up.
+    let cleared: Bool
+    /// Whether the key row shows while `cleared`, just above the keyboard: its button was tapped.
+    let keysOut: Bool
     /// How far row 1 and everything under it down to the key row moved up, in whole points: what the
     /// keyboard would otherwise cover of the key row and its clearance, at most the picture's height.
     let lift: CGFloat
@@ -69,19 +87,21 @@ struct PhoneKeyboardLift: Equatable {
     /// its foot.
     let room: CGRect
 
-    /// `glass`: the keyboard's top in the stream screen, nil for none; `tuck`: Hide Thumbnails While Typing.
-    init(_ layout: PhonePortraitLayout, glass: CGFloat?, tuck: Bool) {
-        self.init(placing: layout, glass: glass, tuck: tuck)
+    /// `glass`: the keyboard's top in the stream screen, nil for none; `tuck`: Hide Thumbnails While Typing; `clear`: Bigger
+    /// Trackpad While Typing, with the key row shown (`keys`) or not.
+    init(_ layout: PhonePortraitLayout, glass: CGFloat?, tuck: Bool, clear: Bool = false, keys: Bool = false) {
+        self.init(placing: layout, glass: glass, tuck: tuck, clear: clear, keys: keys)
         // The Duo's cover: nothing lifted beside what iOS keeps of the camera's column.
-        if !clearOfColumn { self.init(placing: layout.narrowed, glass: glass, tuck: tuck) }
+        if !clearOfColumn { self.init(placing: layout.narrowed, glass: glass, tuck: tuck, clear: clear, keys: keys) }
     }
 
     /// Whether every row as placed stays out of what iOS keeps of the Duo's cover column (the strip only while it shows).
     var clearOfColumn: Bool {
-        (tucked ? [row1, keys, trackpad, drawer] : [row1, strip, menus, keys, trackpad, drawer]).allSatisfy(layout.clearOfColumn)
+        if cleared { return [keys, trackpad].allSatisfy(layout.clearOfColumn) }
+        return (tucked ? [row1, keys, trackpad, drawer] : [row1, strip, menus, keys, trackpad, drawer]).allSatisfy(layout.clearOfColumn)
     }
 
-    private init(placing layout: PhonePortraitLayout, glass: CGFloat?, tuck: Bool) {
+    private init(placing layout: PhonePortraitLayout, glass: CGFloat?, tuck: Bool, clear: Bool, keys out: Bool) {
         typealias L = PhonePortraitLayout
         self.layout = layout
         self.glass = glass
@@ -89,8 +109,12 @@ struct PhoneKeyboardLift: Equatable {
         // A keyboard over the stream screen: its top above the screen's foot.
         let top: CGFloat? = glass.flatMap { $0 < height ? $0 : nil }
         tucked = tuck && top != nil && !layout.largerPicture
-        // The key row's top before any lift: the thumbnails' place while they are tucked away.
-        let keysTop = tucked ? layout.strip.minY : layout.keys.minY
+        cleared = clear && top != nil
+        keysOut = cleared && out
+        // The key row's top before any lift: the thumbnails' place while they are tucked away; while typing on the cleared
+        // screen, the highest it may stand, the least trackpad over it (shown or not, so the picture stays as it comes).
+        let clearedTop = layout.picture.maxY + L.rowGap + Self.leastPad + L.rowGap
+        let keysTop = cleared ? clearedTop : tucked ? layout.strip.minY : layout.keys.minY
         let needed = top.map { keysTop + L.capHeight + L.keyboardClearance - $0 } ?? 0
         let lifted = min(layout.picture.height, max(0, needed.rounded(.up)))
         lift = lifted
@@ -103,13 +127,19 @@ struct PhoneKeyboardLift: Equatable {
         stripBesideMenus = layout.stripBesideMenus.offsetBy(dx: 0, dy: up)
         ruler = layout.ruler.offsetBy(dx: 0, dy: up)
         rulerBesideMenus = layout.rulerBesideMenus.offsetBy(dx: 0, dy: up)
-        let keysY = keysTop - lifted
+        // While typing on the cleared screen just above the keyboard, in whole points, wherever that is.
+        let overGlass = (top ?? height).rounded(.down) - L.keyboardClearance - L.capHeight
+        let keysY = cleared ? max(keysTop - lifted, overGlass) : keysTop - lifted
         keys = CGRect(x: layout.keys.minX, y: keysY, width: layout.keys.width, height: layout.keys.height)
         caps = layout.caps.map { CGRect(x: $0.minX, y: keysY, width: $0.width, height: $0.height) }
         // The trackpad as laid out while nothing moved; else from the key row down.
         let padTop = tucked || lifted > 0 ? keys.maxY + L.rowGap : layout.trackpad.minY
-        trackpad = CGRect(x: layout.trackpad.minX, y: padTop, width: layout.trackpad.width,
-                          height: max(0, height - L.bottom - padTop))
+        let laidPad = CGRect(x: layout.trackpad.minX, y: padTop, width: layout.trackpad.width,
+                             height: max(0, height - L.bottom - padTop))
+        // Under the picture's room, down to the key row while it shows.
+        let clearedPad = layout.picture.maxY - lifted + L.rowGap
+        let clearedFoot = keysOut ? keysY - L.rowGap : height - L.bottom
+        trackpad = cleared ? CGRect(x: laidPad.minX, y: clearedPad, width: laidPad.width, height: max(0, clearedFoot - clearedPad)) : laidPad
         if layout.largerPicture {
             drawer = CGRect(x: layout.drawer.minX, y: layout.drawer.minY, width: layout.drawer.width,
                             height: max(0, layout.drawer.height - lift))
@@ -132,6 +162,22 @@ struct PhoneKeyboardLift: Equatable {
         return CGRect(x: room.minX + ((room.width - wide) / 2).rounded(.down), y: room.minY, width: wide, height: room.height)
     }
 
+    /// The trackpad as drawn under a picture of `video`'s shape: while typing on the cleared screen from right under its frame,
+    /// which with Larger Picture may end well above the room's foot; else `trackpad`.
+    func pad(video: CGSize) -> CGRect {
+        guard cleared else { return trackpad }
+        let top = min(trackpad.minY, frame(video: video).maxY + PhonePortraitLayout.rowGap)
+        return CGRect(x: trackpad.minX, y: top, width: trackpad.width, height: trackpad.maxY - top)
+    }
+
+    /// The two buttons on that trackpad: the key row's in its top leading corner, the keyboard's in the trailing one.
+    static func keysButton(on pad: CGRect) -> CGRect {
+        CGRect(x: pad.minX + cornerInset, y: pad.minY + cornerInset, width: cornerButton, height: cornerButton)
+    }
+    static func keyboardButton(on pad: CGRect) -> CGRect {
+        CGRect(x: pad.maxX - cornerInset - cornerButton, y: pad.minY + cornerInset, width: cornerButton, height: cornerButton)
+    }
+
     /// Whether anything is placed otherwise than the layout has it.
     var moved: Bool { tucked || lift > 0 }
 
@@ -148,6 +194,11 @@ struct PhoneKeyboardLift: Equatable {
         guard let top = glass, top < layout.size.height else { return "keys: no keyboard" }
         // Whole points as whole numbers, anything else to a tenth.
         func n(_ v: CGFloat) -> String { abs(v - v.rounded()) < 0.01 ? "\(Int(v.rounded()))" : "\(Double((v * 10).rounded()) / 10)" }
+        if cleared {
+            let pad = pad(video: video)
+            return "keys: the rows away, \(n(min(top, pad.maxY) - pad.minY)) pt of the trackpad from \(n(pad.minY)) above the keyboard at \(n(top)), "
+                + (keysOut ? "the key row \(n(keys.minY))–\(n(keys.maxY))" : "no key row") + (lift > 0 ? ", the picture's room \(n(lift)) pt shorter" : "")
+        }
         let clear = top - keys.maxY
         let above = "\(n(abs(clear))) pt " + (clear >= 0 ? "above" : "under") + " the keyboard at \(n(top))"
         var parts: [String] = []
@@ -167,6 +218,9 @@ struct PhoneKeyboardLift: Equatable {
     /// The words, in one place for the check.
     enum Copy {
         static var title: String { String(localized: "Hide Thumbnails While Typing") }
+        static var typingTitle: String { String(localized: "Bigger Trackpad While Typing") }
+        /// Under that switch: what goes, what the two buttons left do, and that the rest comes back.
+        static var typingFootnote: String { String(localized: "Held upright, while the keyboard is up the trackpad takes the place of the buttons, the thumbnails and the keys. Two buttons stay on it: one puts the keyboard away, and ⌘ shows the keys until you have used a shortcut. Everything comes back with the keyboard put away.") }
         /// Under the switch: what it does and when, what goes with the thumbnails, and that they come back.
         static var footnote: String { String(localized: "Held upright, while the keyboard is up the window thumbnails and the Menus button beside them step aside, so the keys sit right under the buttons and more of the trackpad shows. Put the keyboard away to bring them back.") }
     }

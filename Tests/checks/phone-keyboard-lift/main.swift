@@ -204,6 +204,70 @@ do {
     check("…the viewport (the layout's picture) is still the whole room, 424×422", k.layout.picture.size == CGSize(width: 424, height: 422))
 }
 
+// MARK: - Bigger Trackpad While Typing
+
+for p in phones + [duoCover, seZoom] { for larger in [false, true] {
+    let l = L(size: p.container, keyboard: larger ? p.keyboard : nil)
+    let n = "\(p.name)\(larger ? ", Larger Picture" : ""), typing"
+    check("\(n): no keyboard, nothing moves, the key row asked for or not",
+          unmoved(K(l, glass: nil, tuck: false, clear: true)) && unmoved(K(l, glass: p.container.height, tuck: false, clear: true, keys: true))
+            && !K(l, glass: nil, tuck: false, clear: true, keys: true).cleared && !K(l, glass: nil, tuck: false, clear: true, keys: true).keysOut)
+    for extra: CGFloat in [0, 44, 100] {
+        let g = p.glass(p.keyboard + extra)
+        let k = K(l, glass: g, tuck: false, clear: true), o = K(l, glass: g, tuck: false, clear: true, keys: true)
+        let w = "\(n), \(Int(extra)) pt taller"
+        check("\(w): the rows away, the trackpad 10 pt under the picture's room down behind the keyboard",
+              k.cleared && !k.keysOut && k.trackpad.minY == k.room.maxY + 10 && k.trackpad.maxY == p.container.height - 16
+                && k.trackpad.minX == l.trackpad.minX && k.trackpad.width == l.trackpad.width)
+        check("\(w): the key row 10 pt above the keyboard, the trackpad 10 pt above it, its two buttons whole",
+              o.cleared && o.keysOut && o.keys.maxY == g - 10 && o.keys.height == 44 && o.trackpad.maxY == o.keys.minY - 10
+                && o.trackpad.height >= 64 && o.caps.allSatisfy { $0.minY == o.keys.minY && $0.height == 44 })
+        check("\(w): the picture and the trackpad's top stay as the key row comes and goes",
+              k.room == o.room && k.trackpad.minY == o.trackpad.minY && k.lift == o.lift)
+        for v in videos {
+            let f = k.frame(video: v), pad = k.pad(video: v)
+            check("\(w), a video \(Int(v.width))×\(Int(v.height)): the trackpad right under the picture's frame, to the same foot",
+                  pad.minY == f.maxY + 10 && pad.maxY == k.trackpad.maxY && pad.minX == k.trackpad.minX && pad.width == k.trackpad.width)
+            let a = K.keysButton(on: pad), b = K.keyboardButton(on: pad)
+            check("\(w), \(Int(v.width))×\(Int(v.height)): two 44 pt buttons in its top corners, 10 pt in, apart, clear of the key row and the keyboard",
+                  a == CGRect(x: pad.minX + 10, y: pad.minY + 10, width: 44, height: 44) && b == CGRect(x: pad.maxX - 54, y: pad.minY + 10, width: 44, height: 44)
+                    && a.maxX + 44 < b.minX && a.maxY <= o.keys.minY && b.maxY <= g)
+        }
+    }
+} }
+do {
+    // The phone it was asked for on, an iPhone 13 (the 17e's screen): 39 pt of the trackpad over the keyboard before.
+    let l = L(size: seventeenE.container), k = K(l, glass: 496, tuck: false, clear: true), o = K(l, glass: 496, tuck: false, clear: true, keys: true)
+    check("iPhone 13: 245 pt of the trackpad above the keyboard where the rows left 39, the picture as it is",
+          496 - k.trackpad.minY == 245 && 496 - l.trackpad.minY == 39 && k.lift == 0 && k.frame(video: .zero) == l.picture)
+    check("iPhone 13: 181 with the key row out", o.trackpad.height == 181 && o.keys == CGRect(x: 14, y: 442, width: 362, height: 44))
+    check("iPhone 13: the lines", k.line(video: .zero) == "keys: the rows away, 245 pt of the trackpad from 251 above the keyboard at 496, no key row"
+          && o.line(video: .zero) == "keys: the rows away, 181 pt of the trackpad from 251 above the keyboard at 496, the key row 442–486")
+    let big = L(size: seventeenE.container, keyboard: 301), wide = CGSize(width: 1600, height: 1000)
+    check("iPhone 13, Larger Picture: as much under a 16:10 window as without it",
+          496 - K(big, glass: 496, tuck: false, clear: true).pad(video: wide).minY >= 244)
+    let frac = K(l, glass: 433.5, tuck: false, clear: true, keys: true)
+    check("a keyboard's top at 433.5: the key row in whole points, 10.5 above it", frac.keys.maxY == 423 && frac.keys.minY == 379)
+    let high = K(l, glass: 300, tuck: false, clear: true, keys: true)
+    check("a keyboard up to 300: the picture gives way by what the trackpad's two buttons and the key row need, and its line says so",
+          high.lift == 79 && high.trackpad.height == 64 && high.keys.maxY == 290 && high.room.height == l.picture.height - 79
+            && high.line(video: .zero).hasSuffix(", the picture's room 79 pt shorter"))
+    check("off, Hide Thumbnails While Typing as it is; on, over it",
+          K(l, glass: 496, tuck: true, clear: false) == K(l, glass: 496, tuck: true) && K(l, glass: 496, tuck: true, clear: true).trackpad == k.trackpad)
+    check("the trackpad as laid out while the switch is off", K(l, glass: 496, tuck: false).pad(video: wide) == K(l, glass: 496, tuck: false).trackpad)
+}
+do {
+    // The Duo's cover with its column: nothing of it beside what iOS keeps, whatever the keyboard.
+    let l = L(size: CGSize(width: 466, height: 678), column: L.Column(width: 84, takenTo: 170))
+    for g: CGFloat in [445, 377, 300, 240, 180] { for keys in [false, true] {
+        let k = K(l, glass: g, tuck: false, clear: true, keys: keys)
+        check("the Duo's cover, a keyboard to \(Int(g)), the key row \(keys ? "out" : "away"): clear of the camera's column",
+              k.clearOfColumn && (k.trackpad.minY >= 170 || k.trackpad.maxX <= 382))
+    } }
+}
+check("its switch: Sill.typingTrackpad, on unless turned off", K.typingKey == "Sill.typingTrackpad" && K.typingDefaultOn)
+check("its words", K.Copy.typingTitle == "Bigger Trackpad While Typing" && K.Copy.typingFootnote.contains("one puts the keyboard away, and ⌘ shows the keys until you have used a shortcut"))
+
 // MARK: - The ceiling, fractions, the switch's words
 
 do {
