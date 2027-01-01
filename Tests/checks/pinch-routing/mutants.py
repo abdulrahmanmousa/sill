@@ -9,21 +9,26 @@ OUT = os.path.join(ROOT, ".build", "checks", "pinch-routing")
 os.makedirs(OUT, exist_ok=True)
 SRC = os.path.join(ROOT, "iOSClient/PinchRouting.swift")
 orig = open(SRC).read()
-RULE = "        if zoomOnMac && macTakesPinch { return .mac }\n        return source == .fingers || source == .padOverPicture ? .picture : .none\n"
+MAC = "        if zoomOnMac && macTakesPinch { return .mac }\n        switch source {\n"
+PICTURE = "        case .fingers, .padOverPicture: return .picture\n"
+PAD = "        case .pad: return onPad ? .picture : .none\n"
 MUTANTS = [
     # Who a pinch belongs to.
-    ("P1 a Mac that cannot take the pinch is sent it", RULE,
-     "        if zoomOnMac { return .mac }\n        return source == .fingers || source == .padOverPicture ? .picture : .none\n"),
-    ("P2 Zoom Picture sends the pinch to a Mac that takes it", RULE,
-     "        if macTakesPinch { return .mac }\n        return source == .fingers || source == .padOverPicture ? .picture : .none\n"),
-    ("P3 a trackpad's pinch zooms the picture", RULE,
-     "        if zoomOnMac && macTakesPinch { return .mac }\n        return .picture\n"),
-    ("P4 fingers' pinch goes nowhere under Zoom Picture", RULE,
-     "        if zoomOnMac && macTakesPinch { return .mac }\n        return .none\n"),
-    ("P5 a trackpad's pinch the Mac's whatever the choice (the PR's first rule)", RULE,
-     "        if source != .fingers { return macTakesPinch ? .mac : .none }\n        if zoomOnMac && macTakesPinch { return .mac }\n        return .picture\n"),
-    ("P6 Zoom on Mac only for fingers", RULE,
-     "        if zoomOnMac && macTakesPinch && source == .fingers { return .mac }\n        return source == .fingers || source == .padOverPicture ? .picture : .none\n"),
+    ("P1 a Mac that cannot take the pinch is sent it", MAC, MAC.replace("zoomOnMac && macTakesPinch", "zoomOnMac")),
+    ("P2 Zoom Picture sends the pinch to a Mac that takes it", MAC, MAC.replace("zoomOnMac && macTakesPinch", "macTakesPinch")),
+    ("P3 a connected trackpad's pinch zooms the picture", "case .pointer: return .none", "case .pointer: return .picture"),
+    ("P4 fingers' pinch goes nowhere under Zoom Picture", PICTURE, PICTURE.replace("return .picture", "return .none")),
+    ("P5 Trackpad mode's pad zooms nothing", PICTURE + PAD, "        case .fingers: return .picture\n        case .pad, .padOverPicture: return onPad ? .picture : .none\n"),
+    ("P6 Zoom on Mac only for fingers", MAC, MAC.replace("macTakesPinch {", "macTakesPinch && source == .fingers {")),
+    # Pinch on the Trackpad Too (2027-01-01).
+    ("P33 the pad beside the picture zooms it with the switch off", PAD, PAD.replace("onPad ? .picture : .none", ".picture")),
+    ("P34 the switch does nothing", PAD, PAD.replace("onPad ? .picture : .none", ".none")),
+    ("P35 the switch takes the pad from the Mac", MAC, MAC.replace("macTakesPinch {", "macTakesPinch && !(onPad && source == .pad) {")),
+    ("P36 on by default", "static let padDefault = false", "static let padDefault = true"),
+    ("P37 another key", 'static let padKey = "Sill.pinchOnTrackpad"', 'static let padKey = "Sill.padPinch"'),
+    ("P38 its row under Zoom on Mac too", "{ !shownZoomOnMac(stored: zoomOnMac, macTakesPinch: macTakesPinch) }", "{ true }"),
+    ("P39 its row hidden for a Mac that cannot take the pinch", "{ !shownZoomOnMac(stored: zoomOnMac, macTakesPinch: macTakesPinch) }", "{ !zoomOnMac }"),
+    ("P40 its footnote without the pointer", " zooms the picture around the pointer.", " zooms the picture."),
     # The turn.
     ("P7 the turn without Rotate on Mac", "rotate && owner(source, zoomOnMac: zoomOnMac, macTakesPinch: macTakesPinch) == .mac",
      "owner(source, zoomOnMac: zoomOnMac, macTakesPinch: macTakesPinch) == .mac"),

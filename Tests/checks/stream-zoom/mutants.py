@@ -10,7 +10,15 @@ os.makedirs(OUT, exist_ok=True)
 SRC = os.path.join(ROOT, "iOSClient/StreamZoom.swift")
 orig = open(SRC).read()
 MUTANTS = [
+    # Pinch on the Trackpad Too (2027-01-01).
+    ("T1 the pad's own fingers the zoom's centre", "from: about ?? Self.midpoint(last[0], last[1]), to: about ?? Self.midpoint(a, b), in: size)",
+     "from: Self.midpoint(last[0], last[1]), to: Self.midpoint(a, b), in: size)"),
+    ("T2 the pad's drift moves the picture", "from: about ?? Self.midpoint(last[0], last[1]), to: about ?? Self.midpoint(a, b), in: size)",
+     "from: about ?? Self.midpoint(last[0], last[1]), to: about.map { CGPoint(x: $0.x + Self.midpoint(a, b).x - Self.midpoint(last[0], last[1]).x, y: $0.y) } ?? Self.midpoint(a, b), in: size)"),
+    ("T3 the pointer's place as on the whole picture", "        zoomedPoint(CGPoint(x: videoRect.minX + point.x * videoRect.width, y: videoRect.minY + point.y * videoRect.height), in: pane)\n    }\n\n    /// Where a point",
+     "        CGPoint(x: videoRect.minX + point.x * videoRect.width, y: videoRect.minY + point.y * videoRect.height)\n    }\n\n    /// Where a point"),
     ("T5 the frame's edge itself out of view (a corner's pointer jumps in)", "if at >= -0.001, at <= span + 0.001 { return at }", "if at >= 0, at <= span { return at }"),
+    ("T4 the picture not following with the pad's pinch on", "trackpadMode || padZooms || on(stored: stored)", "trackpadMode || on(stored: stored)"),
     # The zoom.
     ("Z1 at most 4× instead of 5×", "static let maxScale: CGFloat = 5", "static let maxScale: CGFloat = 4"),
     ("Z2 a slight pinch out snaps back to the whole picture (under 1.6×)", "if nextScale <= Self.minScale + 0.001 {", "if nextScale <= 1.6 {"),

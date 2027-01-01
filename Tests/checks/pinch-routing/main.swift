@@ -73,6 +73,20 @@ check("a kept Zoom on Mac never costs the picture its zoom on a Mac that cannot 
 check("one choice for every source: on a Mac that takes the pinch, all four go the same way",
       bools.allSatisfy { z in Set(R.Source.allCases.map { R.owner($0, zoomOnMac: z, macTakesPinch: true) == .mac }).count == 1 })
 
+// MARK: - Pinch on the Trackpad Too
+
+check("on, the pad beside the picture zooms it under Zoom Picture, and for a Mac that cannot take the pinch whatever is kept",
+      R.owner(.pad, zoomOnMac: false, macTakesPinch: true, onPad: true) == .picture && R.owner(.pad, zoomOnMac: false, macTakesPinch: false, onPad: true) == .picture
+      && R.owner(.pad, zoomOnMac: true, macTakesPinch: false, onPad: true) == .picture)
+check("on, Zoom on Mac is still the Mac's", R.owner(.pad, zoomOnMac: true, macTakesPinch: true, onPad: true) == .mac)
+check("every other source as without it", R.Source.allCases.filter { $0 != .pad }.allSatisfy { s in bools.allSatisfy { z in bools.allSatisfy { m in
+    R.owner(s, zoomOnMac: z, macTakesPinch: m, onPad: true) == R.owner(s, zoomOnMac: z, macTakesPinch: m) } } })
+check("its row shows exactly while the picture is what fingers zoom", bools.allSatisfy { z in bools.allSatisfy { m in
+    R.padRowShown(zoomOnMac: z, macTakesPinch: m) == (R.owner(.fingers, zoomOnMac: z, macTakesPinch: m) == .picture) } })
+check("never with Rotate's", bools.allSatisfy { z in bools.allSatisfy { m in !(R.padRowShown(zoomOnMac: z, macTakesPinch: m) && R.rotateRowShown(zoomOnMac: z, macTakesPinch: m)) } })
+check("its key, off unless turned on, its words", R.padKey == "Sill.pinchOnTrackpad" && !R.padDefault && !R.padStored && R.padTitle == "Pinch on the Trackpad Too"
+      && R.padFootnote.contains("around the pointer"))
+
 // MARK: - The turn
 
 for s in R.Source.allCases { for z in bools { for r in bools { for m in bools {

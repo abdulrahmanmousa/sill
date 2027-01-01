@@ -588,6 +588,9 @@ check(TouchMode.directTouchRowsAct(.direct) && !TouchMode.directTouchRowsAct(.tr
 check(!TouchMode.directTouchRowsAct(.native), "nor in Native Touch, where the Mac decides what a touch does and a pinch is its")
 check(TouchMode.holdThenDragNote(.direct, mac: "Studio") == nil && TouchMode.holdThenDragNote(.trackpad, mac: "Studio") == TouchMode.holdThenDragInTrackpadMode
       && TouchMode.holdThenDragNote(.native, mac: "Studio") == "In Native Touch, Studio decides what a touch does.", "Hold, Then Drag says why in each mode it does not act in")
+check(TouchMode.followPointerNote(.direct, padZooms: true) == "With Pinch on the Trackpad Too, a zoomed picture always follows the pointer."
+      && TouchMode.followPointerNote(.native, padZooms: true) == TouchMode.followPointerNote(.direct, padZooms: true)
+      && TouchMode.followPointerNote(.trackpad, padZooms: true) == TouchMode.followPointerInTrackpadMode, "Follow the Pointer with Pinch on the Trackpad Too on")
 check(TouchMode.followPointerNote(.direct) == nil && TouchMode.followPointerNote(.trackpad) == TouchMode.followPointerInTrackpadMode
       && TouchMode.followPointerNote(.native) == "In Native Touch, a pinch doesn’t zoom the picture, so it has nothing to follow.", "and Follow the Pointer")
 check(TouchMode.footnote(mac: "Studio", device: "iPhone", native: true)

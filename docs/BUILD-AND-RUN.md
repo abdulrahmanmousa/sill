@@ -1305,6 +1305,7 @@ header: kind, then the payload's length at bytes 10–13) and drops kind 8
 A pinch and a turn for the Mac (PR #261, PinchRouting, docs/DEVELOPMENT.md): `-Sill.pinchZoomsMac 1` (this
 device's Pinch at Zoom on ‹Mac› for one run, in the normal app too: two fingers on the picture, on the on-screen
 trackpad and on a connected trackpad pinch on a Mac whose window list says `pinch`, and the picture never zooms)
+`-Sill.pinchOnTrackpad 1` (Pinch on the Trackpad Too: the pad beside the picture zooms it, under Zoom Picture)
 and `-Sill.rotateOnMac 1` (Rotate on ‹Mac›: a turn too); `-SillSettingsScroll pinch` opens the Settings panel at
 their rows; the mock Mac takes the pinch in every settings case but `legacy`, whose row is dimmed and says to
 update Sill; the tour's picture card says what a pinch does. On a host, `SILL_TEST_INPUT_LOG=1` prints each

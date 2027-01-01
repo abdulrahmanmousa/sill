@@ -891,6 +891,15 @@ final class StreamZoomModel: ObservableObject {
                                                                          videoSize: videoSize, screenScale: screenScale))
     }
 
+    /// Where a pinch on a trackpad beside the picture zooms it: at the pointer, or where that would come to as the pinch ends
+    /// should it be out of view (`shownPointer`), in the picture's pane. Nil before the pane has a size.
+    func pinchPlace(_ point: CGPoint, videoSize: CGSize, screenScale: CGFloat?) -> (at: CGPoint, pane: CGSize)? {
+        let z = zoom
+        let videoRect = HEVCDisplayView.videoRect(in: CGRect(origin: .zero, size: z.pane), videoSize: videoSize, screenScale: screenScale)
+        guard z.pane.width > 0, z.pane.height > 0, !videoRect.isEmpty else { return nil }
+        return (z.pointerPlace(z.shownPointer(point, videoRect: videoRect), videoRect: videoRect), z.pane)
+    }
+
     /// Everything a trackpad on a stream screen needs of this picture (TrackpadFollow). Before there is a picture
     /// nothing zooms, as on the input view.
     func trackpadFollow(client: StreamClient, screenScale: CGFloat?) -> TrackpadFollow {
@@ -898,7 +907,8 @@ final class StreamZoomModel: ObservableObject {
             zoom: { [self] in zoom },
             follow: { [self, client] in followTrackpadPointer($0, videoSize: client.videoSize, screenScale: screenScale) },
             setZoom: { [self, client] in if client.videoSize.width > 0, client.videoSize.height > 0 { set($0) } },
-            shown: { [self, client] in shownPointer($0, videoSize: client.videoSize, screenScale: screenScale) })
+            shown: { [self, client] in shownPointer($0, videoSize: client.videoSize, screenScale: screenScale) },
+            pinchPlace: { [self, client] in pinchPlace($0, videoSize: client.videoSize, screenScale: screenScale) })
     }
 }
 

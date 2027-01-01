@@ -63076,6 +63076,58 @@
         }
       }
     },
+    "Pinch on the Trackpad Too" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Auch auf dem Trackpad zoomen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pellizcar también en el trackpad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pincer aussi sur le trackpad"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "トラックパッドでもピンチ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "트랙패드에서도 핀치"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pinçar Também no Trackpad"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "在触控板上也可捏合"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "在觸控式軌跡板上也可捏合"
+          }
+        }
+      }
+    },
     "Pinned" : {
       "localizations" : {
         "de" : {
@@ -102381,6 +102433,110 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "「筆電鍵盤」開啟且 iPhone 攤開並直拿時，iPhone 鍵盤一律會等你點那一下。"
+          }
+        }
+      }
+    },
+    "With Pinch on the Trackpad Too, a pinch on the on-screen trackpad zooms the picture around the pointer. Two fingers that move together still scroll." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mit „Auch auf dem Trackpad zoomen“ zoomt das Auf- und Zuziehen auf dem Trackpad auf dem Bildschirm das Bild um den Zeiger. Zwei Finger, die sich gemeinsam bewegen, scrollen weiterhin."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Con «Pellizcar también en el trackpad», pellizcar en el trackpad en pantalla amplía la imagen en torno al puntero. Dos dedos que se mueven juntos siguen desplazando el contenido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Avec « Pincer aussi sur le trackpad », un pincement sur le trackpad à l’écran zoome l’image autour du pointeur. Deux doigts qui se déplacent ensemble font toujours défiler."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「トラックパッドでもピンチ」をオンにすると、画面上のトラックパッドのピンチで、ポインタを中心に映像が拡大／縮小されます。2本指を一緒に動かすと、これまでどおりスクロールします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "‘트랙패드에서도 핀치’를 켜면 화면의 트랙패드에서 핀치할 때 포인터를 중심으로 화면이 확대/축소됩니다. 두 손가락을 함께 움직이면 그대로 스크롤됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Com “Pinçar Também no Trackpad”, pinçar no trackpad da tela amplia a imagem em torno do ponteiro. Dois dedos que se movem juntos continuam rolando."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "打开“在触控板上也可捏合”后，在屏幕触控板上捏合会以指针为中心缩放画面。两指一起移动仍是滚动。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "開啟「在觸控式軌跡板上也可捏合」後，在螢幕觸控式軌跡板上捏合會以指標為中心縮放畫面。兩指一起移動仍是捲動。"
+          }
+        }
+      }
+    },
+    "With Pinch on the Trackpad Too, a zoomed picture always follows the pointer." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mit „Auch auf dem Trackpad zoomen“ folgt ein vergrößertes Bild immer dem Zeiger."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Con «Pellizcar también en el trackpad», una imagen ampliada siempre sigue al puntero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Avec « Pincer aussi sur le trackpad », une image agrandie suit toujours le pointeur."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「トラックパッドでもピンチ」がオンのときは、拡大した映像は常にポインタを追いかけます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "‘트랙패드에서도 핀치’를 켜면 확대된 화면이 항상 포인터를 따라갑니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Com “Pinçar Também no Trackpad”, uma imagem ampliada sempre segue o ponteiro."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "打开“在触控板上也可捏合”后，放大的画面始终跟随指针。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "開啟「在觸控式軌跡板上也可捏合」後，放大的畫面一律跟隨指標。"
           }
         }
       }

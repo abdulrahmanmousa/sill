@@ -151,6 +151,11 @@ struct StreamZoom: Equatable, Sendable {
         )
     }
 
+    /// Where the pointer, at `point` (frame fractions), shows in the pane: what a pinch on a trackpad beside the picture is about.
+    func pointerPlace(_ point: CGPoint, videoRect: CGRect) -> CGPoint {
+        zoomedPoint(CGPoint(x: videoRect.minX + point.x * videoRect.width, y: videoRect.minY + point.y * videoRect.height), in: pane)
+    }
+
     /// Where a point of the picture at 1× shows on screen now (`unzoomedPoint`'s inverse).
     func zoomedPoint(_ point: CGPoint, in size: CGSize) -> CGPoint {
         guard isZoomed, size.width > 0, size.height > 0 else { return point }
@@ -188,7 +193,7 @@ extension StreamZoom {
     /// - Off, both as before #327: the pad's step the same in the frame at every zoom (faster on screen
     ///   the further the picture is zoomed), and the picture left where two fingers put it.
     /// The pad's two-finger scroll is neither: it scrolls as far either way.
-    /// In Trackpad mode (TouchMode, #178) it is always on (`on(stored:trackpadMode:)`), and Settings dims its
+    /// In Trackpad mode (TouchMode, #178) it is always on (`on(stored:trackpadMode:padZooms:)`), and Settings dims its
     /// switch (`TouchMode.directTouchRowsAct`): one finger there only moves the pointer and two scroll the Mac, so
     /// nothing else would bring the rest of a zoomed picture into view. It keeps its value for Direct Touch.
     enum FollowPointer {
@@ -207,8 +212,9 @@ extension StreamZoom {
             }
         }
 
-        /// The switch as it acts: always in Trackpad mode, otherwise as stored.
-        static func on(stored: Any?, trackpadMode: Bool) -> Bool { trackpadMode || on(stored: stored) }
+        /// The switch as it acts: always in Trackpad mode, and while a pinch on the trackpad beside the picture zooms it
+        /// (`padZooms`, PinchRouting's Pinch on the Trackpad Too), which is about the pointer; otherwise as stored.
+        static func on(stored: Any?, trackpadMode: Bool, padZooms: Bool = false) -> Bool { trackpadMode || padZooms || on(stored: stored) }
 
         /// One move of the trackpad's pointer: `step`, the finger's travel as fractions of the frame (the
         /// pad's own measure, `TrackpadSurface.travel`), as the pointer takes it. On, undone by the zoom
@@ -347,9 +353,10 @@ extension StreamZoom {
 
         /// Fingers move, one touch event's together (each id to where it is now): while the picture owns
         /// the stroke, its pair's move is one step of the pinch in a pane of `size`. True when the zoom
-        /// changed.
+        /// changed. `about`: fingers on a pad beside the picture, whose places say nothing of it: the pinch is about this
+        /// point of the pane (the pointer's), and only their spacing counts.
         @discardableResult
-        mutating func moved(_ moves: [Int: CGPoint], zoom: inout StreamZoom, in size: CGSize) -> Bool {
+        mutating func moved(_ moves: [Int: CGPoint], zoom: inout StreamZoom, in size: CGSize, about: CGPoint? = nil) -> Bool {
             macSteps = []
             var seen = false
             for (id, point) in moves where at[id] != nil {
@@ -374,7 +381,7 @@ extension StreamZoom {
             let was = Self.distance(last[0], last[1]), now = Self.distance(a, b)
             guard was >= Self.minSpacing, now >= Self.minSpacing else { return false }
             let before = zoom
-            zoom.pinch(factor: now / was, from: Self.midpoint(last[0], last[1]), to: Self.midpoint(a, b), in: size)
+            zoom.pinch(factor: now / was, from: about ?? Self.midpoint(last[0], last[1]), to: about ?? Self.midpoint(a, b), in: size)
             made = zoom
             return zoom != before
         }

@@ -1062,6 +1062,57 @@ do {
     check("5,000 zooms about a corner of the screen: a pointer there stays there", corner)
 }
 
+// MARK: - Pinch on the Trackpad Too: a pad beside the picture zooms it about the pointer
+
+do {
+    let pane = CGSize(width: 374, height: 233), rect = CGRect(x: 0.5, y: 0, width: 373, height: 233)
+    func place(_ z: Z, _ p: CGPoint) -> CGPoint { z.pointerPlace(z.shownPointer(p, videoRect: rect), videoRect: rect) }
+    /// A spread or pinch on the pad from `gap` to `to` points apart, its midpoint going by `drift` too, in `steps`.
+    func pinch(_ start: Z, pointer: CGPoint, gap: CGFloat, to: CGFloat, drift: CGSize = .zero, at: CGPoint = CGPoint(x: 90, y: 70), steps: Int = 12) -> (owner: Z.Stroke.Owner, zoom: Z) {
+        var s = Z.Stroke(), z = start
+        func pair(_ k: CGFloat) -> [Int: CGPoint] {
+            let g = (gap + (to - gap) * k) / 2, m = CGPoint(x: at.x + drift.width * k, y: at.y + drift.height * k)
+            return [1: CGPoint(x: m.x - g, y: m.y), 2: CGPoint(x: m.x + g, y: m.y)]
+        }
+        s.down(1, at: pair(0)[1]!, zoom: z, scrollsZoomed: true); s.down(2, at: pair(0)[2]!, zoom: z, scrollsZoomed: true)
+        for k in 1...steps { s.moved(pair(CGFloat(k) / CGFloat(steps)), zoom: &z, in: pane, about: place(z, pointer)) }
+        let owner = s.owner
+        s.up(1, zoom: &z); s.up(2, zoom: &z)
+        return (owner, z)
+    }
+    var whole = Z(); whole.resized(to: pane)
+    let mid = pinch(whole, pointer: CGPoint(x: 0.5, y: 0.5), gap: 60, to: 120)
+    check("a spread to twice as far on the pad: the picture at 2×, about the pointer in its middle", mid.owner == .picture && near(mid.zoom.scale, 2)
+          && near(mid.zoom.offset.width, 0) && near(mid.zoom.offset.height, 0) && mid.zoom.pane == pane)
+    check("where on the pad the fingers are, and where they drift, is nothing to it",
+          pinch(whole, pointer: CGPoint(x: 0.3, y: 0.7), gap: 60, to: 150, drift: CGSize(width: 40, height: -20), at: CGPoint(x: 250, y: 180)).zoom
+            == pinch(whole, pointer: CGPoint(x: 0.3, y: 0.7), gap: 60, to: 150).zoom)
+    check("two fingers that move together on the pad still scroll, at 2× too",
+          pinch(mid.zoom, pointer: CGPoint(x: 0.5, y: 0.5), gap: 60, to: 62, drift: CGSize(width: 0, height: -80)).owner != .picture)
+    check("pinched all the way in: the whole picture", pinch(mid.zoom, pointer: CGPoint(x: 0.2, y: 0.2), gap: 160, to: 60).zoom.scale == 1)
+    var rng = SystemRandomNumberGenerator()
+    var still = true, covered = true, shown = true, size = true
+    for _ in 0..<5_000 {
+        let p = framePoint(&rng)
+        let start = Bool.random(using: &rng) ? whole : zoomed(.random(in: 1.1...4, using: &rng), at: CGPoint(x: .random(in: 0...374, using: &rng), y: .random(in: 0...233, using: &rng)), in: pane)
+        // Where it shows by the zoom's own map, never by what the pinch is given.
+        func screen(_ z: Z, _ p: CGPoint) -> CGPoint { z.zoomedPoint(CGPoint(x: rect.minX + p.x * rect.width, y: rect.minY + p.y * rect.height), in: pane) }
+        let q = start.shownPointer(p, videoRect: rect), was = screen(start, q)
+        let z = pinch(start, pointer: p, gap: 60, to: .random(in: 80...140, using: &rng)).zoom
+        let now = screen(z, q)
+        if abs(now.x - was.x) > 0.01 || abs(now.y - was.y) > 0.01 { still = false }
+        if !covers(z, pane) { covered = false }
+        if !CGRect(origin: .zero, size: pane).insetBy(dx: -0.01, dy: -0.01).contains(now) { shown = false }
+        if z.scale < start.scale || z.scale > 5 { size = false }
+    }
+    check("5,000 spreads on the pad: what is under the pointer stays under it", still)
+    check("5,000 spreads on the pad: the picture still covers its pane", covered)
+    check("5,000 spreads on the pad: the pointer, or where it comes back to, is in view", shown)
+    check("5,000 spreads on the pad: never out, never past 5×", size)
+    check("with it on the picture follows the pointer, whatever Follow the Pointer says", StreamZoom.FollowPointer.on(stored: false, trackpadMode: false, padZooms: true)
+          && !StreamZoom.FollowPointer.on(stored: false, trackpadMode: false, padZooms: false) && StreamZoom.FollowPointer.on(stored: true, trackpadMode: false, padZooms: false))
+}
+
 // MARK: - Follow the Pointer: the switch (PR #327; the review of 2026-11-18)
 
 typealias F = StreamZoom.FollowPointer

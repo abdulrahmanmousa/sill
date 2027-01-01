@@ -2317,11 +2317,11 @@ Below, "this file" means CLAUDE.md, and "Build and run below" means docs/BUILD-A
   `PinchRouting` (who a two-finger pinch belongs to, PR #261 and its review: the picture's
   zoom, the Mac's own pinch or nobody's, from fingers on the picture, a trackpad of Sill's
   own or one connected to an iPad; the Settings panel's Pinch, Zoom Picture or Zoom on
-  ‹Mac›, and Rotate on ‹Mac›, their keys, defaults and words; `MacPinchSent`, what a
+  ‹Mac›, Rotate on ‹Mac› and Pinch on the Trackpad Too, their keys, defaults and words; `MacPinchSent`, what a
   surface has open on the Mac; pure, `Tests/checks/pinch-routing`; pbxproj AC12/FC12;
   StreamZoom.Stroke's `Target.mac` is its rule for fingers, the input view's
   `pointerPinch` and `pointerRotation` take a connected trackpad's, and TrackpadSurface's
-  `pinchStroke` its own pads': the on-screen one's at the pointer, Trackpad mode's over the picture its zoom),
+  `pinchStroke` its own pads': the on-screen one's at the pointer, and with Pinch on the Trackpad Too the picture's zoom about it, Trackpad mode's over the picture its zoom),
   `CameraPolicy` (Share Camera, docs/camera-plan.md §6.1: the row and its words, when the device offers and
   when it captures, the capture session's run, the offer on the wire (its claim, its stop, said again after a
   refusal), the pause and its order, the format inside the Mac's demand, the heat's steps (`Heat`: a rise at once, a fall a step every 30 s), the

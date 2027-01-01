@@ -521,6 +521,7 @@ enum TouchMode: String, CaseIterable, Equatable, Sendable {
     static let holdThenDragInTrackpadMode = String(localized: "In Trackpad mode, touch and hold, then drag, always drags, as on a trackpad.")
     /// After Follow the Pointer's footnote, in Trackpad mode.
     static let followPointerInTrackpadMode = String(localized: "In Trackpad mode, a zoomed picture always follows the pointer.")
+    static let followPointerWithPadPinch = String(localized: "With Pinch on the Trackpad Too, a zoomed picture always follows the pointer.")
 
     /// After Hold, Then Drag's and Follow the Pointer's footnotes, in the mode they do not act in; nil in Direct Touch.
     static func holdThenDragNote(_ mode: TouchMode, mac: String) -> String? {
@@ -530,8 +531,10 @@ enum TouchMode: String, CaseIterable, Equatable, Sendable {
         case .trackpad: holdThenDragInTrackpadMode
         }
     }
-    static func followPointerNote(_ mode: TouchMode) -> String? {
+    /// `padZooms`: Pinch on the Trackpad Too is on (PinchRouting), which keeps it on too.
+    static func followPointerNote(_ mode: TouchMode, padZooms: Bool = false) -> String? {
         switch mode {
+        case .native where padZooms, .direct where padZooms: followPointerWithPadPinch
         case .native: String(localized: "In Native Touch, a pinch doesn’t zoom the picture, so it has nothing to follow.")
         case .direct: nil
         case .trackpad: followPointerInTrackpadMode

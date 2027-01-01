@@ -8,9 +8,10 @@ import Foundation
 ///
 /// - Zoom Picture, the default, is as before: two fingers on the picture zoom it on this device, up to 5×
 ///   (StreamZoom), and nothing goes to the Mac. In Trackpad mode too, where the pad lies over the picture: two
-///   fingers that pinch zoom it, and two that move together still scroll the Mac. A pinch on any other trackpad (the
-///   on-screen one, or one connected to an iPad) does what it did: the on-screen trackpad's two fingers scroll, and
-///   a connected trackpad's pinch goes nowhere.
+///   fingers that pinch zoom it, and two that move together still scroll the Mac. On the on-screen trackpad beside the
+///   picture too with Pinch on the Trackpad Too on (`padKey`, off unless turned on): there about the pointer, as a pinch on
+///   a Mac's own trackpad is. Off, that pad's two fingers scroll, as they always did. The pinch of a trackpad connected to an
+///   iPad goes nowhere.
 /// - Zoom on ‹Mac›, for a Mac whose window list says `pinch` (`Pinch.generation`), sends every pinch to the
 ///   Mac as its own trackpad's (`InputEvent.magnify`): fingers on the picture at the point between them,
 ///   a trackpad's where the pointer is. With Rotate on ‹Mac› on, two fingers turning go too
@@ -47,7 +48,7 @@ enum PinchRouting {
         /// picture is left as it is.
         case mac
         /// Neither: a trackpad's pinch under Zoom Picture, or on a Mac that cannot take it. The on-screen
-        /// trackpad's two fingers scroll, as they always did.
+        /// trackpad's two fingers scroll, as they always did (but with Pinch on the Trackpad Too on).
         case none
     }
 
@@ -60,11 +61,20 @@ enum PinchRouting {
     /// Off unless turned on, as the Mac keeps Rotate a checkbox of its own in its Trackpad settings.
     static let rotateDefault = false
 
+    /// UserDefaults' key for Pinch on the Trackpad Too: the on-screen trackpad beside the picture zooms it as well.
+    static let padKey = "Sill.pinchOnTrackpad"
+    /// Off unless turned on: two fingers there only scrolled before it.
+    static let padDefault = false
+
     /// Who a pinch from `source` belongs to, with Pinch at Zoom on ‹Mac› (`zoomOnMac`) or not, for a Mac that
-    /// takes the pinch (`macTakesPinch`: its window list says `pinch` 1 or more) or not.
-    static func owner(_ source: Source, zoomOnMac: Bool, macTakesPinch: Bool) -> Owner {
+    /// takes the pinch (`macTakesPinch`: its window list says `pinch` 1 or more) or not; `onPad`: Pinch on the Trackpad Too.
+    static func owner(_ source: Source, zoomOnMac: Bool, macTakesPinch: Bool, onPad: Bool = false) -> Owner {
         if zoomOnMac && macTakesPinch { return .mac }
-        return source == .fingers || source == .padOverPicture ? .picture : .none
+        switch source {
+        case .fingers, .padOverPicture: return .picture
+        case .pad: return onPad ? .picture : .none
+        case .pointer: return .none
+        }
     }
 
     /// Whether two fingers from `source` turning go to the Mac as well: only with its pinch, and Rotate on ‹Mac› on.
@@ -96,6 +106,11 @@ enum PinchRouting {
         on(stored: UserDefaults.standard.object(forKey: rotateKey), standard: rotateDefault)
     }
 
+    /// Pinch on the Trackpad Too as stored now (`-Sill.pinchOnTrackpad 1` too).
+    static var padStored: Bool {
+        on(stored: UserDefaults.standard.object(forKey: padKey), standard: padDefault)
+    }
+
     // MARK: The Settings panel's rows
 
     /// What Pinch's control shows: Zoom on ‹Mac› only while it is what happens (stored, and the Mac takes the
@@ -106,6 +121,9 @@ enum PinchRouting {
     static func enabled(macTakesPinch: Bool) -> Bool { macTakesPinch }
     /// Rotate on ‹Mac›'s row shows under Zoom on ‹Mac›, for a Mac that takes the pinch.
     static func rotateRowShown(zoomOnMac: Bool, macTakesPinch: Bool) -> Bool { zoomOnMac && macTakesPinch }
+
+    /// Pinch on the Trackpad Too's row shows under Zoom Picture, the choice it adds to: whenever that is what happens.
+    static func padRowShown(zoomOnMac: Bool, macTakesPinch: Bool) -> Bool { !shownZoomOnMac(stored: zoomOnMac, macTakesPinch: macTakesPinch) }
 
     static let title = String(localized: "Pinch")
     static let zoomPictureTitle = String(localized: "Zoom Picture")
@@ -123,6 +141,9 @@ enum PinchRouting {
         guard macTakesPinch else { return String(localized: "Update Sill on \(mac) to send pinches to its apps.") }
         return String(localized: "Zoom Picture magnifies the picture on this \(device), up to 5×, and sends nothing. Zoom on \(mac) sends the pinch to the app under your fingers, as \(mac)’s trackpad would, so Maps, Safari or Preview zoom their own content. On a trackpad, it goes where the pointer is.")
     }
+
+    static let padTitle = String(localized: "Pinch on the Trackpad Too")
+    static let padFootnote = String(localized: "With Pinch on the Trackpad Too, a pinch on the on-screen trackpad zooms the picture around the pointer. Two fingers that move together still scroll.")
 
     /// Under Rotate on ‹Mac› (the review's words).
     static let rotateFootnote = String(localized: "Turn two fingers to rotate what’s under them in apps that rotate, such as Preview, Photos and Maps.")

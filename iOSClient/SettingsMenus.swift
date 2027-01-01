@@ -338,6 +338,8 @@ enum SettingsMenus {
         var fillPicture = false, virtualDesktopApps = false, fillDesktop = false
         /// Camera: Front | Back and Mirror Camera; Rotate on ‹Mac› under Pinch.
         var cameraRowsUnder = false, rotate = false
+        /// Pinch on the Trackpad Too, under Pinch while that is Zoom Picture.
+        var pinchOnPad = false
         /// The rows under Share Clipboard, Include Images among them where the Mac takes images.
         var clipboardRowsUnder = false, clipboardImages = false
         /// Standard Function Keys; a hardware keyboard's Use Option as ⌘ and Caps Lock.

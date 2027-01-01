@@ -80,6 +80,8 @@ enum Step {
     /// Trackpad mode (TouchMode, #178): a third surface, the trackpad laid over the overlay as the app lays it over
     /// the picture, shown (true) or hidden again.
     case padOver(Bool)
+    /// Pinch on the Trackpad Too, as its switch stores it.
+    case padPinch(Bool)
 }
 
 /// UIKit's own pan threshold, measured: a pan beside every other recognizer, taking no touch, that logs its
@@ -565,6 +567,9 @@ final class Runner {
             #endif
         case .measure(let on):
             panProbe.pan.isEnabled = on
+        case .padPinch(let on):
+            UserDefaults.standard.set(on, forKey: "Sill.pinchOnTrackpad")
+            RigLog.log("[pad] pinch on the trackpad too \(on)")
         case .padOver(let on):
             root?.padOver.isHidden = !on
             RigLog.log("[pad] over the picture \(on)")
@@ -641,6 +646,15 @@ final class Root: UIViewController {
             follow: { [overlay] in var z = overlay.zoom; z.followTrackpadPointer($0, videoRect: overlay.bounds); overlay.zoom = z },
             setZoom: { [overlay] in overlay.zoom = $0 },
             shown: { [overlay] in overlay.zoom.shownPointer($0, videoRect: overlay.bounds) })
+        #endif
+        #if PADPINCH
+        var beside = padOver.picture
+        beside.pinchPlace = { [overlay] p in
+            let z = overlay.zoom
+            return (z.isZoomed ? z.pointerPlace(z.shownPointer(p, videoRect: overlay.bounds), videoRect: overlay.bounds)
+                        : CGPoint(x: p.x * overlay.bounds.width, y: p.y * overlay.bounds.height), overlay.bounds.size)
+        }
+        trackpad.picture = beside
         #endif
         #if GESTURES
         let on = ProcessInfo.processInfo.environment["RIG_SWITCH"] != "off"
@@ -765,6 +779,17 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             let corner = CGPoint(x: 60, y: 60)
             runner.add("PADZOOM at 1x: a spread to 2.5 in the corner, then a tap", root.padOver,
                        [.edgeLayout(false), .padOver(true), .zoom(1, corner)] + Gesture.pinch(2, at: corner, scale: 2.5) + [.logZoom, .wait(30)] + Gesture.tap(1, at: oc) + [.logZoom, .padOver(false)])
+        }
+        #endif
+        #if PADPINCH
+        // Pinch on the Trackpad Too: the pad beside the picture, off and then on. Its strokes as the pad over the picture's.
+        if only.isEmpty || only == "padpinch" {
+            for on in [false, true] {
+                for (title, steps) in zoomScenarios(tc) { runner.add("PADPINCH \(on ? "on" : "off") \(title)", root.trackpad, [.edgeLayout(false), .padPinch(on)] + steps + [.padPinch(false)]) }
+            }
+            let corner = CGPoint(x: 60, y: 60)
+            runner.add("PADPINCH on at 1x: a spread to 2.5 in the pad's corner, then a drag right 120", root.trackpad,
+                       [.edgeLayout(false), .padPinch(true), .zoom(1, corner)] + Gesture.pinch(2, at: corner, scale: 2.5) + [.logZoom, .wait(30)] + Gesture.swipe(1, at: tc, dx: 120, dy: 0, frames: 12) + [.logZoom, .padPinch(false)])
         }
         #endif
         if only.isEmpty || only == "edge" {

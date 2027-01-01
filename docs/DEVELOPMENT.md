@@ -1492,6 +1492,10 @@ there first, as apps zoom about it), two fingers on the on-screen trackpad and
 a trackpad connected to an iPad where the pointer is. Rotate on ‹Mac›, a switch
 under it, off unless turned on, sends two fingers turning as the Mac's rotate
 gesture too (Preview, Photos, Maps). Both are the device's own, never sent.
+Under Zoom Picture there is a switch too, Pinch on the Trackpad Too, off unless
+turned on: two fingers that pinch on the on-screen trackpad beside the picture
+zoom it about the pointer, and the picture then follows the pointer whatever
+Follow the Pointer says; two fingers that move together still scroll.
 Under Zoom on ‹Mac› the picture never zooms; a zoom made before is undone as the
 choice changes. Who a stroke of fingers belongs to is the pinch zoom's one rule:
 two fingers scroll unless they pinch (or, with the turn on, turn) first, and a
