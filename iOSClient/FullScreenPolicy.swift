@@ -339,22 +339,19 @@ enum FullScreenPolicy {
         var tour = false
         /// Pair This iPad…'s overlay, or an outside link waiting to be confirmed.
         var pairing = false
-        /// The link's line over the stream ("The link can’t keep up…", docs/remote-bundle-plan.md §6.7).
-        var linkLine = false
         /// The locked Mac's cover: locked, another user's, unlocking (LockedMac.Shade).
         var lockCover = false
         /// The off-console view: another user's screen shown anyway, with its line (docs/off-console-plan.md).
         var offConsoleView = false
     }
 
-    /// Why the interface comes back by itself.
+    /// Why the interface comes back by itself. Not for the link's line ("The link can’t keep up…"): it shows over the
+    /// picture with the controls hidden too, and a connection that dips is no reason to end Full Screen.
     enum ShowReason: String, Equatable, CaseIterable {
         /// The tour points at the controls.
         case tour = "the tour"
         /// A pairing's code or an outside link's confirmation.
         case pairing = "a pairing"
-        /// The link's line asks for a lower quality, in Settings.
-        case linkLine = "the link's line"
         /// The Mac is locked or another user's: no picture, only its cover, and what to do is in the controls.
         case locked = "the Mac's cover"
         /// The off-console view's line says what the picture is.
@@ -395,7 +392,6 @@ enum FullScreenPolicy {
     static func mustShow(_ s: Situation) -> ShowReason? {
         if s.tour { return .tour }
         if s.pairing { return .pairing }
-        if s.linkLine { return .linkLine }
         if s.lockCover { return .locked }
         if s.offConsoleView { return .offConsoleView }
         if !s.streaming { return .nothingStreams }
@@ -438,8 +434,8 @@ enum FullScreenPolicy {
     ///   soon as a hide may start (`hideAllowed`: nothing open, nothing that would bring the controls straight back).
     /// - Turned on during a session, it is for the next: the row says "each time you connect". Another of Sill's windows
     ///   hears of the switch in the middle of its own session too.
-    /// - A start held up by what is no part of one, the link's line or a window that does not fill the screen, lasts only
-    ///   until the person uses the session (`used`): the controls never go from under a hand because a line cleared.
+    /// - A start held up by what is no part of one, a window that does not fill the screen, lasts only until the person
+    ///   uses the session (`used`): the controls never go from under a hand because the window grew.
     struct Start: Equatable {
         /// What one look goes by.
         struct Look: Equatable {
@@ -466,7 +462,7 @@ enum FullScreenPolicy {
             guard l.session != nil, l.switchOn else { over = true; return false }
             guard !over, l.tourDecided else { return false }
             switch FullScreenPolicy.mustShow(l.situation) {
-            case .linkLine?, .window?: heldUp = true
+            case .window?: heldUp = true
             default: break
             }
             if heldUp, l.used { over = true; return false }
@@ -579,7 +575,6 @@ enum FullScreenPolicy {
         static func refusedLine(_ reason: ShowReason?, mac: String) -> String? {
             switch reason {
             case .tour?, .pairing?: return nil
-            case .linkLine?: return String(localized: "Full Screen works again once the connection keeps up.")
             case .locked?, .offConsoleView?: return String(localized: "Full Screen works once \(mac) is unlocked.")
             case .nothingStreams?: return String(localized: "Pick a window or the Desktop first.")
             case .window?: return notOffered

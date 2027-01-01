@@ -449,7 +449,7 @@ for reason in FullScreenPolicy.ShowReason.allCases {
     check(FullScreenPolicy.Copy.refusedNote(reason) == "Full Screen: the controls stayed (\(reason.rawValue)).", "its note for the Mac's log")
 }
 let refusals = FullScreenPolicy.ShowReason.allCases.compactMap { FullScreenPolicy.Copy.refusedLine($0, mac: "Mac mini") }
-check(Set(refusals).count == 4 && refusals.allSatisfy { $0.count < 60 && $0.hasSuffix(".") }, "short, and each its own but the locked Mac's two (\(refusals))")
+check(Set(refusals).count == 3 && refusals.allSatisfy { $0.count < 60 && $0.hasSuffix(".") }, "short, and each its own but the locked Mac's two (\(refusals))")
 check(FullScreenPolicy.Copy.refusedLine(.locked, mac: "Mac mini") == "Full Screen works once Mac mini is unlocked.", "the locked Mac's names it")
 check(FullScreenPolicy.Copy.refusedLine(.window, mac: "x") == FullScreenPolicy.Copy.notOffered, "a window that does not fill the screen: the row's own words")
 check(FullScreenPolicy.Copy.refusedLine(nil, mac: "Mac mini") == "Close what’s open over the picture first.", "something open")
@@ -480,13 +480,15 @@ check(streamScreen.contains("HostSettingsPanel.FullScreenRow(offered: FullScreen
 typealias S = FullScreenPolicy.Situation
 check(FullScreenPolicy.mustShow(S()) == nil, "nothing calls the interface back while a window streams")
 let reasons: [(S, FullScreenPolicy.ShowReason)] = [
-    (S(tour: true), .tour), (S(pairing: true), .pairing), (S(linkLine: true), .linkLine),
+    (S(tour: true), .tour), (S(pairing: true), .pairing),
     (S(lockCover: true), .locked), (S(offConsoleView: true), .offConsoleView), (S(streaming: false), .nothingStreams),
     (S(coversScreen: false), .window),
 ]
 for (s, reason) in reasons { check(FullScreenPolicy.mustShow(s) == reason, "\(reason.rawValue) brings the interface back") }
-check(FullScreenPolicy.mustShow(S(coversScreen: false, streaming: false, tour: true, pairing: true, linkLine: true, lockCover: true, offConsoleView: true)) == .tour,
+check(FullScreenPolicy.mustShow(S(coversScreen: false, streaming: false, tour: true, pairing: true, lockCover: true, offConsoleView: true)) == .tour,
       "the first reason in order is the one said")
+check(!streamScreen.contains("linkLine: linkReportLine") && streamScreen.contains(".overlay(alignment: .top) { LinkLineView(text: streamLine, lines: streamLineLines) }"),
+      "a link that can't keep up says so over the picture, and never brings the controls back")
 check(FullScreenPolicy.mustShow(S(somethingOpen: true)) == nil, "something open over the stream is no reason to show")
 check(FullScreenPolicy.hideAllowed(S()), "a hide is allowed while a window streams")
 check(!FullScreenPolicy.hideAllowed(S(somethingOpen: true)), "no hide while something is open over the stream")
@@ -522,13 +524,13 @@ check(hides([at(decided: false), at(S(tour: true)), at()]) == [false, false, tru
 for s in [S(tour: true), S(pairing: true), S(lockCover: true), S(offConsoleView: true), S(streaming: false), S(somethingOpen: true)] {
     check(hides([at(s), at(s, used: true), at(used: true)]) == [false, false, true], "a start waits for it, then hides: \(s)")
 }
-// What does not (the link's line, a window that does not fill the screen) holds it up only until the person uses the session.
-for (s, name) in [(S(linkLine: true), "the link's line"), (S(coversScreen: false), "a window that does not fill the screen")] {
+// What does not (a window that does not fill the screen) holds it up only until the person uses the session.
+for (s, name) in [(S(coversScreen: false), "a window that does not fill the screen")] {
     check(hides([at(s), at(s), at()]) == [false, false, true], "\(name) clears before the person did anything: they hide")
     check(hides([at(s), at(s, used: true), at(used: true)]) == [false, false, false], "\(name) clears after the person used the session: they stay")
     check(hides([at(s), at(used: true), at(used: true)]) == [false, false, false], "and when both are seen at one look")
 }
-check(hides([at(S(linkLine: true)), at(session: t1, used: true)]) == [false, true], "a start held up in one session says nothing of the next")
+check(hides([at(S(coversScreen: false)), at(session: t1, used: true)]) == [false, true], "a start held up in one session says nothing of the next")
 check(hides([at(used: true)]) == [true], "a touch in the second before the tour decides ends no start")
 do {
     // The tour comes up in the same moment as it decides: the look still says "nothing is up", and the screen, which knows

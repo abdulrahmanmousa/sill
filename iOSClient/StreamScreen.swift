@@ -1789,7 +1789,7 @@ struct StreamScreen: View {
     }
 
     /// What FullScreenPolicy weighs: whether a hide may start, and the interface must come back by itself (the
-    /// tour, a pairing, the link's line, the Mac's cover or off-console view, nothing streaming, the window no
+    /// tour, a pairing, the Mac's cover or off-console view, nothing streaming, the window no
     /// longer filling the screen).
     private var fullScreenSituation: FullScreenPolicy.Situation {
         FullScreenPolicy.Situation(coversScreen: coversScreen,
@@ -1797,7 +1797,6 @@ struct StreamScreen: View {
                                    somethingOpen: settingsOpen || setupAgain || drawerOpen || menusOpen || windowMenu != nil || scaleOpen,
                                    tour: tour != nil,
                                    pairing: overlayShown,
-                                   linkLine: linkReportLine != nil,
                                    lockCover: client.lockShade != nil,
                                    offConsoleView: client.lockView)
     }

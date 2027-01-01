@@ -124,9 +124,10 @@ reached: the swipe in's recognizer is off, and nothing else of full screen's lis
 - VoiceOver: the picture is one element, "‹Mac›’s picture. Sill’s controls are hidden.", whose activation, its
   Show Controls action and the escape gesture bring them back; Voice Control knows it as "Show Controls". On an
   iPad, the pointer held at the left edge for half a second brings them back.
-- The controls come back by themselves for the tour, a pairing or an outside link, the link's line ("The
-  link can't keep up…"), the Mac's cover (locked, another user's, unlocking), the off-console view, nothing
-  streaming (a window closed), and Sill's window no longer filling the screen.
+- The controls come back by themselves for the tour, a pairing or an outside link, the Mac's cover (locked,
+  another user's, unlocking), the off-console view, nothing streaming (a window closed), and Sill's window no
+  longer filling the screen. Not for the link's line ("The link can't keep up…", until 2027-01-01 it did): it
+  shows over the picture, the controls staying hidden.
 
 ## The parts
 
